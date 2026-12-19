@@ -201,3 +201,4 @@ a.ap-card:hover, a.ap-card:focus-visible { transform: translateY(-3px); border-c
   .ap-sel, .ap-brk-intro { display: none; }
   .ap-brk { transform: none; }
 }
+.ap-panel.is-restored, .ap-panel.is-restored * { animation: none !important; }

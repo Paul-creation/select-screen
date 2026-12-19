@@ -6,6 +6,7 @@ import AbSearch from '../ab/AbSearch';
 import GameLink from '../../GameLink';
 import { EMPTY_QUERY, HOWS, GENRES, queryHref, type AbQuery } from '../../../lib/abSearch';
 import { MOODS, MOOD_FIND, hasPickConditions, isMoodFree, type MoodKey, type PickGenre, type PickHow } from '../../../lib/aiPick/moods';
+import { PICK_PARAM, clearPick, loadPick, newPickId, rememberLast, savePick, withPickParam } from '../../../lib/aiPick/pickSession';
 import { useGameIndex } from '../../../lib/useGameIndex';
 import { useMyPc } from '../../pcspec/useMyPc';
 import { judgePc } from '../../../lib/specJudge';
@@ -65,6 +66,9 @@ export default function AiPickBar({ games }: { games: any[] | null }) { // eslin
   const [leaving, setLeaving] = useState(false); // 나가는 화면 애니메이션 중
   const [popping, setPopping] = useState(false); // 버튼 ✦ 클릭 효과 중
   const openRef = useRef(false);
+  const pickIdRef = useRef<string | null>(null); // 지금 저장해 둔 결과의 id (주소 ?pick=)
+  const restoredRef = useRef<string | null | false>(false); // 뒤로 와서 복원했는지 — 값은 방금 누른 카드 id
+  const [restored, setRestored] = useState(false); // 복원한 화면은 등장 애니메이션 없이 그대로 보인다
   const reduceRef = useRef(false);
   const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const swapT = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -106,16 +110,40 @@ export default function AiPickBar({ games }: { games: any[] | null }) { // eslin
     swapT.current = later(() => { swapT.current = null; apply?.(); setPhase(p); setLeaving(false); }, LEAVE_MS);
   }, [later, reveal]);
 
+  // 저장해 둔 결과와 주소의 ?pick을 지운다 (히스토리는 쌓지 않고 스크롤도 건드리지 않음)
+  const forgetPick = useCallback(() => {
+    pickIdRef.current = null;
+    try { clearPick(sessionStorage); } catch {}
+    if (new URLSearchParams(window.location.search).has(PICK_PARAM)) window.history.replaceState(null, '', withPickParam(window.location.href, null));
+  }, []);
+
+  // 처음 그릴 때 ?pick=<id>가 있고 같은 id가 저장돼 있으면 로딩 없이 결과 화면으로 — 없거나 30분이 지났으면 파라미터만 지운다
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get(PICK_PARAM);
+    if (!id) return;
+    let p: ReturnType<typeof loadPick<Cond, Result>> = null;
+    try { p = loadPick<Cond, Result>(sessionStorage, id); } catch {}
+    if (!p) { forgetPick(); return; }
+    for (const c of p.result.picks) if (c.staff) staffRef.current.add(c.id);
+    pickIdRef.current = id;
+    restoredRef.current = p.lastId ?? null;
+    /* eslint-disable react-hooks/set-state-in-effect -- 브라우저에서만 알 수 있는 값(주소·sessionStorage)으로 마운트 뒤 한 번 복원하는 것 */
+    setCond(p.cond); setResult(p.result); setShown(p.shown); setRestored(true);
+    setPhase('result'); setMounted(true); openRef.current = true; setOpen(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [forgetPick]);
+
   // 닫기 — 내용은 그대로 둔 채 먼저 접고, 접힌 뒤에 상태를 비운다
   const close = useCallback(() => {
     abortRef.current?.abort();
+    forgetPick();
     if (swapT.current) { clearTimeout(swapT.current); swapT.current = null; }
     setLeaving(false);
     openRef.current = false;
     setOpen(false);
     if (closeT.current) clearTimeout(closeT.current);
     closeT.current = later(() => { closeT.current = null; setMounted(false); setPhase('closed'); setShown([]); }, reduceRef.current ? 0 : COLLAPSE_MS);
-  }, [later]);
+  }, [later, forgetPick]);
   useEffect(() => {
     const all = timers.current;
     return () => { abortRef.current?.abort(); all.forEach(clearTimeout); all.clear(); };
@@ -128,6 +156,15 @@ export default function AiPickBar({ games }: { games: any[] | null }) { // eslin
   }, [open, close]);
   useEffect(() => {
     if (!open || (phase !== 'result' && phase !== 'loading')) return;
+    if (restoredRef.current !== false) { // 돌아온 경우 — 방금 누른 카드가 보이게, 없으면 패널로 (바로 이동)
+      const last = restoredRef.current;
+      restoredRef.current = false;
+      const t = later(() => {
+        const card = last ? panelRef.current?.querySelector<HTMLElement>(`[data-pick-id="${CSS.escape(last)}"]`) : null;
+        (card ?? panelRef.current)?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      }, 60);
+      return () => clearTimeout(t);
+    }
     const t = later(() => panelRef.current?.scrollIntoView({ block: 'nearest', behavior: reduceRef.current ? 'auto' : 'smooth' }), 260);
     return () => clearTimeout(t);
   }, [phase, open, later]);
@@ -139,6 +176,8 @@ export default function AiPickBar({ games }: { games: any[] | null }) { // eslin
     const t0 = Date.now();
     setCond(c);
     setVote(null);
+    setRestored(false);
+    forgetPick(); // 새로 고르는 중에는 이전 저장분을 비운다 — 결과가 나오면 새로 저장
     show('loading');
     // 응답이 빨라도 로딩은 최소 0.9초(나가는 화면 시간 뒤부터) 보여준다 — 깜빡이고 사라지면 어색하다
     const settle = async () => {
@@ -158,12 +197,20 @@ export default function AiPickBar({ games }: { games: any[] | null }) { // eslin
       await settle();
       if (ctrl.signal.aborted) return;
       for (const p of j.picks as Card[]) if (p.staff) staffRef.current.add(p.id);
-      show('result', () => { setResult(j as Result); setShown((s) => [...s, ...(j.picks as Card[]).map((p) => p.id)]); });
+      const nextShown = [...exclude, ...(j.picks as Card[]).map((p) => p.id)];
+      show('result', () => {
+        setResult(j as Result); setShown((s) => [...s, ...(j.picks as Card[]).map((p) => p.id)]);
+        // 상세에 갔다 뒤로 와도 같은 3장 — 탭에 저장하고 주소에 ?pick=<id> (히스토리 추가·스크롤 없음)
+        const id = newPickId();
+        pickIdRef.current = id;
+        try { savePick(sessionStorage, { id, cond: c, result: j as Result, shown: nextShown, at: Date.now() }); } catch {}
+        window.history.replaceState(null, '', withPickParam(window.location.href, id));
+      });
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
       await fail('골라 오지 못했어요. 잠시 뒤에 다시 눌러주세요');
     }
-  }, [show, later]);
+  }, [show, later, forgetPick]);
 
   // 검색 바의 버튼 — 조건이 있으면 질문 없이 바로, 없으면 질문부터
   const start = (q: AbQuery) => {
@@ -180,7 +227,7 @@ export default function AiPickBar({ games }: { games: any[] | null }) { // eslin
     later(go, OPEN_DELAY_MS);
   };
 
-  const changeCond = (resetShown: boolean) => show('ask', () => { if (resetShown) setShown([]); setAsk({ n: cond.n, mood: cond.mood }); });
+  const changeCond = (resetShown: boolean) => show('ask', () => { forgetPick(); if (resetShown) setShown([]); setAsk({ n: cond.n, mood: cond.mood }); });
   const submitAsk = () => { setShown([]); void run({ ...cond, n: ask.n, mood: ask.mood }, []); };
   const sendVote = (v: 'up' | 'down') => {
     if (vote || !result) return;
@@ -230,7 +277,7 @@ export default function AiPickBar({ games }: { games: any[] | null }) { // eslin
         <>
           <div className={`ap-backdrop${open && phase === 'ask' ? ' is-on' : ''}`} onClick={close} aria-hidden="true" />
           <div className={`ap-wrap${open ? ' is-open' : ''}`}><div className="ap-wrap-in">
-          <div ref={panelRef} className={`ap-panel${phase === 'ask' ? ' ap-asking' : ''}`} role="region" aria-label="알아서 골라줘">
+          <div ref={panelRef} className={`ap-panel${phase === 'ask' ? ' ap-asking' : ''}${restored ? ' is-restored' : ''}`} role="region" aria-label="알아서 골라줘">
             {phase === 'ask' && (
               <div className={`ap-ask ap-screen${lv}`}>
                 <div className="ap-result-top">
@@ -309,7 +356,7 @@ export default function AiPickBar({ games }: { games: any[] | null }) { // eslin
                     const pcs = pcState(c.id);
                     return (
                       <li key={c.id} style={{ '--i': i } as CSSProperties}>
-                        <GameLink href={`/games/${c.id}`} className={`ap-card${c.staff ? ' is-staff' : ''}`}>
+                        <GameLink href={`/games/${c.id}`} data-pick-id={c.id} className={`ap-card${c.staff ? ' is-staff' : ''}`} onClick={() => { if (pickIdRef.current) { try { rememberLast(sessionStorage, pickIdRef.current, c.id); } catch {} } }}>
                           {c.staff ? (
                             <>
                               <span className="ap-staff-brk" aria-hidden="true">
