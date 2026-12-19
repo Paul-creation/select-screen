@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-11-27 (main 7032dba)
+기준: 2026-11-27 (main eca1424)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 11/28: fix/curator-poster — 큐레이터 페이지 포스터가 /find와 같은 FindPoster(세로 포스터 우선, 없으면 흐린 배경+header contain)를 쓰고, 저장된 cover_vertical_url(해시 경로 포함)이 표준 주소가 아니면 그 주소를 바로 씀(404 요청 제거, /find에도 적용). 큐레이터 프로필은 그 게임들의 cover_vertical_url만 따로 읽어 붙임. 세로 포스터 저장·백필은 기존 enrich-cover-vertical 그대로
 - 11/28: chore/curator-order — curator_posts에 position(게시물 안 순서)·collection_intro(모음집 소개)·item_note(게임별 한 줄) 저장, 큐레이터 모음집 카드에 소개 두 줄·포스터 hover 툴팁(모바일 생략). curator-import 스킬과 CLAUDE.md 규칙 정리. 마이그레이션 20261128090000은 SQL 에디터에서 실행 완료, 값이 든 데이터는 아직 없어 프로덕션에서 확인 예정
 - 11/27: chore/claude-workflow — .claude/skills/curator-import/SKILL.md 추가(큐레이터 게시물 넣기 절차), CLAUDE.md에 "자동 진행 규칙"·"항상 지킬 것" 섹션 추가. 문서만 변경
 - 11/27: fix/lowest-price-source — 새 게임이 하루치 가격 기록으로 "지금이 최저가"가 뜨던 원인 제거(스크립트만): enrich-specs의 lowest_price 채우기 삭제, fill-new-game 마지막에 enrich-itad-heat 추가(출시 예정은 건너뜀), 스팀 외 가격(backfill-price-history-other)은 UTC 날짜 기준 2일 이상 기록일 때만 최저가 저장(scripts/lib/lowest-price). build·test 664개 통과. 앞서 COCOON·Split Brain Samsara 최저가는 ITAD 값으로 갱신(COCOON ₩10,436)
