@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-12-19 (main 3600e98)
+기준: 2026-12-19 (main e69fc70)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 12/19: fix/ai-pick-back-restore — '알아서 골라줘' 결과를 상세에서 뒤로가기·"← 뒤로"로 돌아와도 유지: 결과·조건·이미 보여준 id를 sessionStorage(탭 단위, 30분)에 저장하고 주소에 ?pick=<id>를 history.replaceState로 붙임(히스토리·스크롤 없음). 돌아오면 AI 호출 없이 같은 3장(운영진 추천 포함)을 애니메이션 없이 그리고 누른 카드가 보이게 함. ✕·조건 바꾸기·다시 고르기 시작 때 지움. BackLink·GameLink는 이미 맞게 동작해 변경 없음. build·test 676개 통과
 - 12/19: feat/detail-curator-redesign — 상세 "한눈에 보기"를 3열 2줄 5칸(Steam 평가·지금 동접·인원·진입장벽·한국어, 역대 최저가 칸 삭제, 값 없으면 "정보 없음")으로 개편(app/components/detail/Glance.tsx, 출시 예정작은 기존 타일). 큐레이터 페이지 개편: 프로필 패널(브래킷은 프사 하나), 최신 모음집 띠, 세그먼트 탭·필터 칩·정렬 드롭다운, 가로 헤더 단일 소개 카드, 펼친/접힌 모음집, 맨 아래 권리 문구. docs/design.md(아이콘·브래킷·파랑·상태색 표) 갱신. build·test 669개 통과
 - 11/28: fix/category-refresh — 매주 갱신에 check-single-to-multi 추가: DB steam_categories가 싱글만인 게임(숨김 제외)을 스팀 GetItems 100개씩(약 9번, 약 11초)로 다시 확인해 멀티·협동이 생긴 게임을 로그·scripts/.cache/single-to-multi.json에 남김(DB는 안 고침)
 - 12/19: fix/curator-row-layout — 상세 "이 게임을 소개한 계정" 줄이 세로로 깨지던 것 수정. 원인: 게시물 보기 링크의 btn compare-add가 .gd .btn.compare-add(width 100%·height 46px·padding 0)를 받아 라벨 폭이 0에 가까워짐 → 클래스 제거, .curator-* 규칙(flex 한 줄 카드·라벨 nowrap 말줄임·버튼 shrink-0)과 인스타 선 아이콘(inline SVG) 추가. 사용자 지시로 design.md의 "아이콘은 찜·비교만" 예외. build·test 666개 통과
@@ -190,6 +191,7 @@
 - 메인 순서: 이벤트 배너(900px 미만에서는 한 줄 띠) → h1 → 설명 → 검색 → 인원 → 내 PC 바 → 인원별 추천 → 빠른 칩 3개 → 찜 추천 → 지금 뜨는 게임 → 이번주의 게임(h2 제목 + 이번 주 할인 마감 링크) → 스트리머 → 인기 게시물(기준 이상일 때만)
 
 ## 진행 중
+- 머지 후 확인 대기(사용자): fix/ai-pick-back-restore — 프로덕션 메인에서 알아서 골라줘 → 카드 상세 → 뒤로가기 시 같은 3장, ✕ 후 새로고침하면 평소 메인
 - 머지 후 확인 대기(사용자): feat/detail-curator-redesign — 프로덕션 상세 한눈에 보기(1440·375)와 /c/<handle> 단일·모음집 탭 모양
 - 머지 후 확인 대기(사용자): feat/staff-pick — select-screen.com에서 4명·빈 입력일 때 Big Walk 1번, 공포를 고르면 AI 3장, "다시 골라줘" 뒤 AI 3장, 375px 태그·브래킷. security-check에는 staff_picks 권한 점검이 없음(11/26 anon 읽기 차단은 따로 확인)
 - 설정 대기(사용자): perf/curator-isr — Supabase 대시보드 Database → Webhooks에서 curators·curator_posts(Insert·Update·Delete) 웹훅을 만들어 POST https://select-screen.com/api/admin/revalidate, 헤더 x-admin-key(ADMIN_REVALIDATE_KEY 값)·Content-Type application/json으로 보내기. 그 전에는 SQL로 동의·게시물을 바꾼 뒤 직접 revalidate를 불러야 함(안 하면 최대 24시간 지연). 운영에서 curators 한 행 수정 뒤 /c/<핸들> 반영 확인
