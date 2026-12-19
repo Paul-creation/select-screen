@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-11-27 (main eca1424)
+기준: 2026-12-19 (main 656195d)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 12/19: fix/curator-row-layout — 상세 "이 게임을 소개한 계정" 줄이 세로로 깨지던 것 수정. 원인: 게시물 보기 링크의 btn compare-add가 .gd .btn.compare-add(width 100%·height 46px·padding 0)를 받아 라벨 폭이 0에 가까워짐 → 클래스 제거, .curator-* 규칙(flex 한 줄 카드·라벨 nowrap 말줄임·버튼 shrink-0)과 인스타 선 아이콘(inline SVG) 추가. 사용자 지시로 design.md의 "아이콘은 찜·비교만" 예외. build·test 666개 통과
 - 11/28: fix/curator-poster — 큐레이터 페이지 포스터가 /find와 같은 FindPoster(세로 포스터 우선, 없으면 흐린 배경+header contain)를 쓰고, 저장된 cover_vertical_url(해시 경로 포함)이 표준 주소가 아니면 그 주소를 바로 씀(404 요청 제거, /find에도 적용). 큐레이터 프로필은 그 게임들의 cover_vertical_url만 따로 읽어 붙임. 세로 포스터 저장·백필은 기존 enrich-cover-vertical 그대로
 - 11/28: chore/curator-order — curator_posts에 position(게시물 안 순서)·collection_intro(모음집 소개)·item_note(게임별 한 줄) 저장, 큐레이터 모음집 카드에 소개 두 줄·포스터 hover 툴팁(모바일 생략). curator-import 스킬과 CLAUDE.md 규칙 정리. 마이그레이션 20261128090000은 SQL 에디터에서 실행 완료, 값이 든 데이터는 아직 없어 프로덕션에서 확인 예정
 - 11/27: chore/claude-workflow — .claude/skills/curator-import/SKILL.md 추가(큐레이터 게시물 넣기 절차), CLAUDE.md에 "자동 진행 규칙"·"항상 지킬 것" 섹션 추가. 문서만 변경
