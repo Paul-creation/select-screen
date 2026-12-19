@@ -3023,12 +3023,14 @@ a.pcs-link, a.pcs-change { display: inline-flex; align-items: center; } /* 링�
 /* 인스타 큐레이터 — 상세 "이 게임을 소개한 계정", 계정 페이지(/c/[handle]) */
 .curators-card { padding: 22px; background: var(--card); border: 1px solid var(--border-soft); border-radius: var(--radius-card); }
 .curator-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.curator-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.curator-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.curator-platform { font-size: 13px; color: var(--text-muted); }
-.curator-name { font-size: var(--fs-m); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.curator-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+.curator-icon { flex-shrink: 0; color: var(--text-2); }
+.curator-who { flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.curator-platform { flex-shrink: 0; font-size: 13px; color: var(--text-muted); }
+.curator-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-m); font-weight: 700; color: var(--text); }
 .curator-name:hover { text-decoration: underline; text-underline-offset: 3px; }
-.curator-post { min-height: 36px; padding: 6px 12px; font-size: 13px; flex-shrink: 0; }
+.curator-row .curator-post { flex: 0 0 auto; width: auto; height: auto; min-height: 36px; padding: 6px 12px; display: inline-flex; align-items: center; white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--text); background: transparent; border: 1px solid var(--border); border-radius: 8px; }
+.curator-row .curator-post:hover { border-color: var(--text-faint); background: var(--card-hover); }
 .curator-link { font-size: 13px; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
 .curator-link:hover { color: var(--text); }
 .curator-profile { display: flex; align-items: center; gap: 28px; margin: 16px 0 12px; }

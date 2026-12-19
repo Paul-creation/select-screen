@@ -12,11 +12,12 @@ export default function CuratorsOfGame({ items, gameId }: { items: Item[]; gameI
       <ul className="curator-list">
         {items.map((c) => (
           <li key={c.id} className="curator-row">
+            <svg className="curator-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" /></svg>
             <div className="curator-who">
               <span className="curator-platform">인스타그램</span>
               <Link href={`/c/${encodeURIComponent(c.handle)}`} className="curator-name">@{c.displayName}</Link>
             </div>
-            <OutboundLink href={c.postUrl} curator={c.handle} gameId={gameId} className="btn compare-add curator-post">게시물 보기 ↗</OutboundLink>
+            <OutboundLink href={c.postUrl} curator={c.handle} gameId={gameId} className="curator-post">게시물 보기 ↗</OutboundLink>
           </li>
         ))}
       </ul>
