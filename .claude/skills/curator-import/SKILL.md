@@ -27,9 +27,9 @@ description: 인스타 큐레이터(겜로그·게임 큐레이션 등) 게시�
    - `position`: 게시물에 나온 순서대로 1부터 넣는다. 화면은 같은 게시물 안에서 `position` 오름차순으로 보여준다.
    - `post_title`: 게시물 제목이고 그 게시물의 모든 행에 같은 값을 넣는다. 단일 게시물은 게시물 한 줄 문구를 그대로 넣는다(120자 제한이라 넘으면 자르지 말고 알린다).
    - `collection_intro`: 모음집 소개. 같은 게시물의 모든 행에 같은 값을 넣고, 소개가 없거나 단일이면 null이다. 원문 그대로 넣는다.
-   - 모음집의 게임별 한 줄 문구는 저장할 컬럼이 없다. 보고서에 적기만 하고 넣지 않는다.
+   - `item_note`: 게임별 큐레이터 한 줄. 게시물에 적힌 게임별 문구를 원문 그대로 넣는다. 글자 수 제한 없이 자르지 않고, 문구가 없으면 null이다. 모음집 카드에서 포스터에 마우스를 올리면 툴팁으로 보인다. (120자 제한은 `post_title`에만 해당)
    - 게임이 5번에서 막 들어와 `game_id`를 알아야 하면 `steam_appid`로 읽어 온다.
-   - 쓰기는 SQL로만 한다. 실행하지 말고 채팅에 한 줄로 준다(Paul이 Supabase SQL 에디터에서 실행). 게임이 아직 DB에 없는 경우 대안은 `curator_game_queue`(`appid, curator_id, post_url, post_type, post_title, posted_at`) insert 한 줄이고, 다음 데일리의 `import-curator-queue --apply`가 가져와 연결한다. 대기열 경로는 `position`·`collection_intro`를 아직 안 옮기므로, 이 경우 연결된 뒤 `update`로 채울 SQL도 같이 준다.
+   - 쓰기는 SQL로만 한다. 실행하지 말고 채팅에 한 줄로 준다(Paul이 Supabase SQL 에디터에서 실행). 게임이 아직 DB에 없는 경우 대안은 `curator_game_queue`(`appid, curator_id, post_url, post_type, post_title, posted_at`) insert 한 줄이고, 다음 데일리의 `import-curator-queue --apply`가 가져와 연결한다. 대기열 경로는 `position`·`collection_intro`·`item_note`를 아직 안 옮기므로, 이 경우 연결된 뒤 `position`·`collection_intro`·`item_note`를 `update`로 채울 SQL도 같이 준다.
 7. SQL 실행 뒤(또는 연결이 끝난 뒤) `/c/[handle]`, 메인, 새 게임 상세 페이지를 갱신한다. `POST {NEXT_PUBLIC_SITE_URL}/api/admin/revalidate`에 `x-admin-key: $ADMIN_REVALIDATE_KEY`, 본문 `{ "curators": ["<handle>"], "ids": ["<game uuid>", ...] }`(`scripts/lib/revalidateGames.mjs`의 `revalidateCurators`와 같음). 키 값은 출력하지 않는다. 키가 없으면 생략하고 하루 안에 저절로 갱신된다고 보고한다.
 8. 숨김 게임은 이유(`hidden`, 판정 사유)만 보고한다. 숨김을 풀지 않는다.
 

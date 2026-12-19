@@ -1,7 +1,7 @@
 // 계정 프로필 페이지의 순수 계산 — 게시물별 묶기, 날짜 글자, 게임 전체 보기의 필터·정렬 (화면·테스트 공용)
-export type PostRow = { id: string; game_id: string; post_url: string; post_type: 'single' | 'collection'; post_title?: string | null; posted_at: string; position?: number | null; collection_intro?: string | null };
+export type PostRow = { id: string; game_id: string; post_url: string; post_type: 'single' | 'collection'; post_title?: string | null; posted_at: string; position?: number | null; collection_intro?: string | null; item_note?: string | null };
 // postType: post_type 기준(한 게시물 안에 collection 행이 하나라도 있으면 collection). titled: post_title이 실제로 있는지(없으면 title은 게임 이름·"게임 N개 모음" 대체값)
-export type PostSection = { key: string; url: string; postedAt: string; title: string; titled: boolean; postType: 'single' | 'collection'; gameIds: string[]; intro: string };
+export type PostSection = { key: string; url: string; postedAt: string; title: string; titled: boolean; postType: 'single' | 'collection'; gameIds: string[]; intro: string; notes: Record<string, string> };
 export type GameEntry = { gameId: string; postedAt: string; posts: { id: string; url: string }[] };
 
 // 같은 post_url끼리 한 섹션 (최신 posted_at 순). 보이는 게임이 없는 게시물은 뺀다
@@ -19,10 +19,13 @@ export function groupByPost(posts: PostRow[], visible: Map<string, string>): Pos
     const prev = m.get(p.game_id);
     const mine = typeof p.position === 'number' ? p.position : Infinity;
     if (prev === undefined || mine < prev) m.set(p.game_id, mine);
+    const note = p.item_note?.trim() || '';
     if (!cur) {
-      map.set(p.post_url, { key: p.post_url, url: p.post_url, postedAt: p.posted_at, title, titled: !!title, postType: p.post_type === 'collection' ? 'collection' : 'single', gameIds: [p.game_id], intro });
+      map.set(p.post_url, { key: p.post_url, url: p.post_url, postedAt: p.posted_at, title, titled: !!title, postType: p.post_type === 'collection' ? 'collection' : 'single', gameIds: [p.game_id], intro, notes: {} });
+      if (note) map.get(p.post_url)!.notes[p.game_id] = note;
       continue;
     }
+    if (note && !cur.notes[p.game_id]) cur.notes[p.game_id] = note;
     if (!cur.intro && intro) cur.intro = intro;
     if (p.posted_at > cur.postedAt) cur.postedAt = p.posted_at;
     if (!cur.title && title) { cur.title = title; cur.titled = true; }

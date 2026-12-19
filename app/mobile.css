@@ -231,6 +231,7 @@
   html body .cg-coll-title h3 { font-size: 17px; }
   html body .cg-coll-grid { gap: 12px 10px; }
   html body .cg-coll-name { font-size: 13px; }
+  html body .cg-coll-tip { display: none !important; }
 
   /* ---------- 비교 /compare (MobCompare) ---------- */
   html body .mn-inner .cmp-head { margin: 16px 0 14px; padding-bottom: 10px; }

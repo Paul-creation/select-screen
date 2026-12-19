@@ -54,3 +54,8 @@ test('모음집: 같은 게시물 안은 position 오름차순(없으면 맨 뒤
   assert.equal(s.intro, '소개');
   assert.equal(groupByPost([P('x', 'g1', 'u9', '2026-10-04T00:00:00Z')], vis)[0].intro, '');
 });
+
+test('item_note: 게임별로 모아 공백을 다듬고 비면 넣지 않는다', () => {
+  const s = groupByPost([P('a', 'g1', 'u1', '2026-10-04T00:00:00Z', { item_note: ' 한 줄 ' }), P('b', 'g2', 'u1', '2026-10-04T00:00:00Z', { item_note: '  ' })], vis)[0];
+  assert.deepEqual(s.notes, { g1: '한 줄' });
+});

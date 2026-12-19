@@ -182,6 +182,7 @@ export default function CuratorGames({ curator, games, sections, tab, filterPara
                         <span className="cg-coll-name">{gameName(g)}</span>
                         {playersText(g) && <span className="cg-coll-players">{playersText(g)}</span>}
                         <PriceLine game={g} />
+                        {s.notes[id] && <span className="cg-coll-tip" role="tooltip"><b>{gameName(g)}</b>{s.notes[id]}</span>}
                       </GameLink>
                     </li>
                   );

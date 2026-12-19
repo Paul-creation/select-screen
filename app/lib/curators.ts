@@ -42,10 +42,11 @@ export async function getCurator(handle: string, includePending = false): Promis
   return second.error || !second.data ? null : ({ ...(second.data as unknown as Curator), bio: null });
 }
 
-// position·collection_intro·post_title 칸이 아직 없는 DB(마이그레이션 전)면 그 칸 없이 차례로 다시 조회
+// item_note·position·collection_intro·post_title 칸이 아직 없는 DB(마이그레이션 전)면 그 칸 없이 차례로 다시 조회
 export async function getCuratorPosts(curatorId: string, includePending = false): Promise<CuratorPost[]> {
   const q = (cols: string) => reader(includePending).from('curator_posts').select(cols).eq('curator_id', curatorId).order('posted_at', { ascending: false }).order('id');
   for (const cols of [
+    'id, game_id, post_url, post_type, post_title, posted_at, position, collection_intro, item_note',
     'id, game_id, post_url, post_type, post_title, posted_at, position, collection_intro',
     'id, game_id, post_url, post_type, post_title, posted_at',
     'id, game_id, post_url, post_type, posted_at',
