@@ -12,7 +12,10 @@ export default function FindPoster({ game, variant, eager = false }: { game: any
   const appid = game.steam_appid ?? null;
   const stored: string | null = game.cover_image_url || game.card_image_url || null;
   const header = appid ? steam(appid, 'header.jpg') : stored;
-  const vertical = variant === 'vertical' ? (game.cover_vertical_url === '' ? null : appid ? steam(appid, 'library_600x900_2x.jpg') : game.cover_vertical_url || null) : null;
+  // 저장된 세로 포스터(cover_vertical_url)가 표준 주소(apps/<id>/library_600x900.jpg)가 아니면(새 게임의 해시 경로 등 — 표준 2x 주소는 404) 그 주소를 쓴다. ''는 "세로 없음 확인됨"이라 요청하지 않는다
+  const savedUrl: string | null = game.cover_vertical_url || null;
+  const isStandard = !!savedUrl && /\/apps\/\d+\/library_600x900\.jpg(\?|$)/.test(savedUrl);
+  const vertical = variant === 'vertical' ? (game.cover_vertical_url === '' ? null : savedUrl && !isStandard ? savedUrl : appid ? steam(appid, 'library_600x900_2x.jpg') : savedUrl) : null;
   const [failed, setFailed] = useState(false); // 1차 이미지(세로 포스터 또는 header)가 깨짐
   const [headerFailed, setHeaderFailed] = useState(false);
   const ref = useRef<HTMLImageElement>(null);

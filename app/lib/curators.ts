@@ -63,7 +63,11 @@ export const getCuratorProfile = cache(async (handle: string, includePending = f
   if (!curator) return null;
   const posts = await getCuratorPosts(curator.id, includePending);
   const ids = [...new Set(posts.map((p) => p.game_id))];
-  const games = await getCardGames(ids).catch(() => []);
+  const cards = await getCardGames(ids).catch(() => []);
+  // 목록 공통 칸(INDEX_FIELDS)에는 세로 포스터 주소가 없어(모든 목록 응답이 커짐) 이 페이지 게임만 따로 읽어 붙인다 — 저장된 값이면 404 요청 없이 바로 그림. 못 읽으면 표준 주소로
+  const { data: vert } = ids.length ? await selectGames('id, cover_vertical_url').in('id', ids) : { data: [] };
+  const vmap = new Map(((vert ?? []) as unknown as { id: string; cover_vertical_url: string | null }[]).map((v) => [v.id, v.cover_vertical_url]));
+  const games = cards.map((g) => (vmap.has(g.id as string) ? { ...g, cover_vertical_url: vmap.get(g.id as string) } : g));
   return { curator, posts, games };
 });
 
