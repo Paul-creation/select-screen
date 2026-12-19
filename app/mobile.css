@@ -199,40 +199,6 @@
   html body .similar-section .mn-card-meta, html body .similar-section .mn-card-rating { display: none; }
   html body .similar-section .mn-card-price { font-size: 13px; font-weight: 700; }
 
-  /* ---------- 큐레이터 /c/[handle] (MobCurator) ---------- */
-  html body .mn-inner .curator-profile { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 0 14px; align-items: center; margin: 16px 0 14px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
-  html body .mn-inner .curator-avatar { grid-column: 1; grid-row: 1 / span 3; width: 72px; height: 72px; border: 0; }
-  html body .mn-inner .curator-profile-body { display: contents; }
-  html body .mn-inner .curator-profile-body > .sec-label { grid-column: 2; grid-row: 1; align-self: end; font-size: 11px; font-weight: 900; letter-spacing: .12em; color: var(--ink-muted); }
-  html body .mn-inner .curator-profile-name { grid-column: 2; grid-row: 2; margin: 3px 0; font-size: 24px; font-weight: 900; line-height: 1.2; }
-  html body .mn-inner .curator-profile-handle { grid-column: 2; grid-row: 3; align-self: start; font-size: 13px; color: var(--ink-muted); }
-  html body .mn-inner .curator-profile-handle .curator-profile-bio { display: none; }
-  html body .mn-inner .curator-bio-m { display: block; grid-column: 1 / -1; grid-row: 4; margin: 14px 0 0; font-size: 14px; color: var(--ink-nav); }
-  html body .mn-inner .curator-profile-stats { grid-column: 1 / -1; gap: 22px; margin: 14px 0 0; }
-  html body .mn-inner .curator-profile-stats dt { font-size: 12px; }
-  html body .mn-inner .curator-profile-stats dd { font-size: 22px; letter-spacing: 0; }
-  html body .mn-inner .curator-profile-actions { grid-column: 1 / -1; flex-wrap: nowrap; gap: 8px; margin-top: 14px; }
-  html body .mn-inner .curator-btn-ig { flex: 1 1 auto; height: 44px; font-size: 15px; font-weight: 700; border-radius: 8px; justify-content: center; }
-  html body .mn-inner .curator-controls { display: block; margin: 0; }
-  html body .mn-inner .curator-tabs-seg { display: flex; gap: 0; width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; }
-  html body .curator-tab { flex: 1; min-height: 38px; height: 38px; padding: 0; margin: 0; font-size: 14px; font-weight: 700; color: var(--ink-nav); background: transparent; border: 0; border-radius: 6px; }
-  html body .curator-tab[aria-selected="true"] { color: var(--bg-top); background: var(--ink); }
-  html body .curator-control-right { flex-wrap: nowrap; gap: 6px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
-  html body .curator-control-right::-webkit-scrollbar { display: none; }
-  html body .curator-control-row { flex-wrap: nowrap; gap: 6px; }
-  html body .curator-vsep { display: block; flex: 0 0 1px; align-self: stretch; min-height: 0; margin: 6px 2px; }
-  html body .curator-control-right .mn-chip { flex: 0 0 auto; min-height: 36px; padding: 0 14px; font-size: 13px; border-radius: 999px; color: var(--ink-nav); background: var(--surface); border: 1px solid var(--line); white-space: nowrap; }
-  html body .curator-control-right .mn-chip[aria-pressed="true"] { color: var(--bg-top); background: var(--ink); border-color: var(--ink); }
-  html body .curator-note { margin: 18px 0 0; font-size: 12px; }
-  html body .curator-tab-n { opacity: .6; }
-  html body .mn-inner .curator-controls + .tl-note, html body .mn-inner .curator-controls + .cg-single, html body .mn-inner .curator-controls + .cg-colls { margin-top: 16px; }
-  html body .cg-single { gap: 12px; }
-  html body .cg-coll { padding: 14px; gap: 14px; border-radius: 10px; }
-  html body .cg-coll-title h3 { font-size: 17px; }
-  html body .cg-coll-grid { gap: 12px 10px; }
-  html body .cg-coll-name { font-size: 13px; }
-  html body .cg-coll-tip { display: none !important; }
-
   /* ---------- 비교 /compare (MobCompare) ---------- */
   html body .mn-inner .cmp-head { margin: 16px 0 14px; padding-bottom: 10px; }
   html body .mn-inner .cmp-head .sec-label { margin: 0 0 4px; font-size: 12px; font-weight: 900; letter-spacing: .12em; }

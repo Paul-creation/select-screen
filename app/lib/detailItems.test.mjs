@@ -10,7 +10,8 @@ const parts = ['../components/pcspec/PcSpecCard.tsx', '../components/VideoPrevie
 
 // 시안(PageGame.dc.html) 재작성: 섹션은 <GdSection title=…>, 게임 정보는 오른쪽 aside(aria-label), 특징 태그 섹션 이름은 "특징", 진입장벽 이유는 플레이 방식 아래 한 문단
 const SECTIONS = ['한눈에 보기', '트레일러·스크린샷', '가격·할인', '플레이 방식', '어떤 게임인가요?', '가능한 활동', '특징', '내 PC에서 돌아갈까?', '인기 동영상', '의견 달기', '게임 정보', '바로가기'];
-const TILES = ['인원', '진입장벽', '한국어', '역대 최저가'];
+const TILES = ['Steam 평가', '지금 동접', '인원', '진입장벽', '한국어'];
+const glance = readFileSync(new URL('../components/detail/Glance.tsx', import.meta.url), 'utf8');
 const PLAY = ['인원 범위', '추천 인원', '같은 서버', '혼자 하기', '크로스플레이', '서버 방식', '멀티 방식'];
 const ABOUT = ['엔딩', '클리어까지'];
 const INFO = ['개발', '배급', '출시일', '플랫폼', 'ITAD 인기 순위', '도전과제', 'DLC', '가족 공유', '마지막 업데이트', '필요 용량', '모드 지원'];
@@ -20,8 +21,9 @@ test('상세 페이지 섹션 제목이 모두 있다', () => {
   for (const t of SECTIONS) assert.ok((page + parts).includes(`title="${t}"`) || page.includes(`aria-label="${t}"`), `섹션 없음: ${t}`);
 });
 
-test('한눈에 보기 타일 라벨이 모두 있다', () => {
-  for (const l of TILES) assert.ok(page.includes(`label: '${l}'`), `타일 없음: ${l}`);
+test('한눈에 보기 5칸 라벨이 모두 있고, 역대 최저가 칸은 없다', () => {
+  for (const l of TILES) assert.ok(glance.includes(`gl-label">${l}<`), `칸 없음: ${l}`);
+  assert.ok(!glance.includes('역대 최저가') && !page.includes("label: '역대 최저가'"));
 });
 
 test('플레이 방식·어떤 게임인가요?·게임 정보 항목 라벨이 모두 있다', () => {

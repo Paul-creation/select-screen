@@ -233,3 +233,50 @@ button.gd-video:hover .gd-video-title { text-decoration: underline; }
 .gd .gd-submit { background: var(--brand); color: var(--on-brand); border: none; border-radius: 8px; font: inherit; font-weight: 700; font-size: 14px; padding: 10px 20px; cursor: pointer; }
 .gd .gd-submit:disabled { opacity: .5; cursor: default; }
 .gd-empty { margin: 0; padding: 28px 0 8px; text-align: center; font-size: 14px; color: var(--ink-muted); }
+
+/* ---------- 한눈에 보기 v2 — 3열 × 2줄 (Glance) ---------- */
+.gl-src { font-size: 13px; color: #8C877C; }
+.gl { --gl-card: #1B1A17; --gl-line: #2B2924; --gl-cream: #F4F1EA; --gl-sub: #C9C4B8; --gl-dim: #8C877C; }
+.gl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.gl-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 20px 22px; background: var(--gl-card); border: 1px solid var(--gl-line); border-radius: 14px; }
+.gl-wide { grid-column: span 2; }
+.gl-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; }
+.gl-label { font-size: 14px; font-weight: 700; color: var(--gl-sub); }
+.gl-pill { padding: 4px 12px; font-size: 13px; font-weight: 800; border-radius: 999px; white-space: nowrap; }
+.gl-rev-row { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
+.gl-rev-num { font-family: var(--font-num); font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+.gl-recent { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; }
+.gl-recent-label { font-size: 13px; color: var(--gl-sub); }
+.gl-recent-line { display: inline-flex; align-items: baseline; gap: 8px; }
+.gl-recent-line b, .gl-recent-none { font-family: var(--font-num); font-size: 22px; font-weight: 800; color: var(--gl-cream); }
+.gl-recent-none { font-family: inherit; font-size: 15px; font-weight: 700; color: var(--gl-dim); }
+.gl-gap { font-size: 13px; color: var(--gl-dim); }
+.gl-bar { height: 10px; border-radius: 999px; background: #5A2F2A; overflow: hidden; }
+.gl-bar > span { display: block; height: 100%; border-radius: 999px; }
+.gl-bar-thin { height: 6px; background: var(--gl-line); }
+.gl-bar-cap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--gl-sub); }
+.gl-big { display: flex; align-items: baseline; gap: 6px; font-family: var(--font-num); font-size: 44px; font-weight: 800; line-height: 1.1; letter-spacing: -.03em; color: var(--gl-cream); }
+.gl-big small { font-family: var(--font-ko); font-size: 18px; font-weight: 700; color: var(--gl-sub); letter-spacing: 0; }
+.gl-text { font-family: var(--font-ko); word-break: keep-all; }
+.gl-big-none, .gl-none { font-family: var(--font-ko); font-size: 17px; font-weight: 700; color: var(--gl-dim); letter-spacing: 0; }
+.gl-cap { margin: 0; font-size: 13px; line-height: 1.5; color: var(--gl-sub); word-break: keep-all; }
+.gl-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gl-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #3FD68B; }
+.gl-live i { width: 8px; height: 8px; border-radius: 50%; background: #3FD68B; }
+.gl-dots { display: flex; flex-wrap: wrap; gap: 6px; }
+.gl-dots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #6B675E; box-sizing: border-box; }
+.gl-dots i.on { background: var(--gl-cream); border-color: var(--gl-cream); }
+.gl-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.gl-step { display: flex; flex-direction: column; gap: 5px; }
+.gl-step i { height: 6px; border-radius: 999px; background: var(--gl-line); }
+.gl-step em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--gl-dim); }
+.gl-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.gl-seg span { padding: 7px 0; text-align: center; font-size: 13px; font-weight: 700; color: var(--gl-dim); border: 1px solid var(--gl-line); border-radius: 8px; }
+.gl-seg span.on { background: var(--gl-cream); border-color: var(--gl-cream); color: #141311; }
+@media (max-width: 640px) {
+  .gl-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .gl-wide { grid-column: auto; }
+  .gl-card { padding: 18px; }
+  .gl-rev-num { font-size: 52px; }
+  .gl-big { font-size: 38px; }
+}

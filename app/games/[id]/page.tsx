@@ -21,6 +21,8 @@ import DetailMedia, { type Screenshot } from '../../components/detail/DetailMedi
 import GdSection from '../../components/detail/GdSection';
 import StickyAside from '../../components/detail/StickyAside';
 import StatTiles, { type Tile } from '../../components/detail/StatTiles';
+import Glance, { type GlanceData } from '../../components/detail/Glance';
+import { barrierLabel } from '../../lib/cardInfo';
 import AddToCompare from '../../components/AddToCompare';
 import HeartButton from '../../components/wishlist/HeartButton';
 import { translateTag } from '../../lib/tagTranslate';
@@ -288,7 +290,6 @@ export default async function GameDetail({ params }: { params: Promise<{ id: str
   // 최근 30일 평가 — 리뷰 30개 이상일 때만, 전체와 15%p 이상 차이면 한 줄 안내
   const recentPct: number | null = game.recent_review_pct ?? null;
   const showRecent = recentPct != null && (game.recent_review_count ?? 0) >= 30;
-  const recentGap = showRecent && game.review_positive_percent ? recentPct! - game.review_positive_percent : 0;
   // 역대 최저가 게이지 — 정가·현재가·역대 최저가가 모두 있고 앞뒤가 맞을 때만. 아니면 null → 예전 "역대 최저 ..." 줄·문구를 그대로 둔다
   const gauge = showPriceRecord && price && price.discount > 0 ? lowestGauge(price.regular, price.final, game.lowest_price >= 100 ? game.lowest_price : null) : null;
   const lowestDate = formatDate(game.lowest_price_date);
@@ -352,8 +353,20 @@ export default async function GameDetail({ params }: { params: Promise<{ id: str
   // 플레이 시간 타일 — 판정은 app/lib/playTime.ts (혼자 하기는 순서 어긋나면 보통값만, 멀티 전용은 '함께 클리어까지')
   const pt = playTime(game);
   const hours = hoursText;
-  const n = (v: number) => v.toLocaleString('ko-KR');
   const tiles: Tile[] = [];
+  // 출시된 게임의 "한눈에 보기" — 5칸 카드(평가·동접·인원·진입장벽·한국어). 값이 없으면 칸은 두고 "정보 없음"
+  const playNote = [
+    game.solo_mode === 'story' || game.solo_mode === 'possible' || (!game.solo_mode && game.solo_playable && game.max_players > 1) ? '혼자도 가능' : '',
+    game.has_crossplay === true ? '크로스플레이 지원' : '',
+  ].filter(Boolean).join(' · ');
+  const glance: GlanceData = {
+    reviewPercent: game.review_positive_percent ?? null, reviewSummary: game.review_summary ?? null, reviewTotal: game.review_total ?? null,
+    recentPercent: showRecent ? recentPct : null, recentCount: game.recent_review_count ?? null,
+    current: game.current_players ?? null, peak: game.peak_players ?? null,
+    minPlayers: game.min_players ?? null, maxPlayers: game.max_players ?? null, playNote,
+    barrier: barrierLabel(game), barrierReason: game.entry_barrier && game.entry_barrier_reason ? game.entry_barrier_reason : null,
+    korean: !game.korean_support ? null : !koreanOk ? 'none' : game.korean_support === '자막+더빙' ? 'voice' : 'sub',
+  };
   // 출시 예정 게임은 평가·동접 대신 출시일·데모·스팀 인기 순위 타일 (출시되면 release_status가 released로 바뀌어 아래 원래 타일로 돌아옴)
   if (comingSoon) {
     const rt = releaseTile(game);
@@ -361,19 +374,12 @@ export default async function GameDetail({ params }: { params: Promise<{ id: str
     tiles.push({ key: 'demo', label: '데모', value: demo ? '있음' : '없음', valueClass: `is-text${demo ? '' : ' is-down'}` });
     if (game.upcoming_rank > 0) tiles.push({ key: 'rank', label: '스팀 인기 출시 예정', value: <><span className="num">{game.upcoming_rank}</span>위</> });
   }
-  if (!comingSoon && game.review_positive_percent) tiles.push({ key: 'review', label: 'Steam 평가', value: <span className="num">{game.review_positive_percent}%</span>, sub: [game.review_summary, game.review_total ? `리뷰 ${n(game.review_total)}개` : ''].filter(Boolean).join(' · ') });
-  if (!comingSoon && showRecent) tiles.push({ key: 'recent', label: '최근 30일 평가', value: <span className="num">{recentPct}%</span>, sub: Math.abs(recentGap) >= 15 ? (recentGap < 0 ? '최근 평가가 낮아졌어요' : '최근 평가가 좋아졌어요') : `리뷰 ${n(game.recent_review_count)}개` });
-  if (pt?.kind === 'hours') tiles.push({ key: 'time', label: pt.label, value: game.solo_mode === 'none' ? <span className="num">{hours(pt.normally)}</span> : <>보통 <span className="num">{hours(pt.normally)}</span></>, sub: [pt.hastily ? `빠르게 ${hours(pt.hastily)}` : '', pt.completely ? `전부 ${hours(pt.completely)}` : ''].filter(Boolean).join(' · ') || undefined });
-  else if (pt) tiles.push({ key: 'time', label: pt.label, value: pt.text, valueClass: 'is-text' });
-  if (!comingSoon && game.current_players > 0) tiles.push({ key: 'now', label: '지금 동접', value: <><span className="num">{n(game.current_players)}</span>명</> });
-  if (!comingSoon && game.peak_players > 0) tiles.push({ key: 'peak', label: '최고 동접', value: <><span className="num">{n(game.peak_players)}</span>명</>, sub: '역대 기준' });
-  if (friendsMax) tiles.push({ key: 'party', label: '인원', value: friendsMax === 1 ? '혼자' : <>최대 <span className="num">{friendsMax}</span>명</> });
-  if (game.entry_barrier) tiles.push({ key: 'gate', label: '진입장벽', value: game.entry_barrier, valueClass: 'is-text' });
+  if (pt?.kind === 'hours' && comingSoon) tiles.push({ key: 'time', label: pt.label, value: game.solo_mode === 'none' ? <span className="num">{hours(pt.normally)}</span> : <>보통 <span className="num">{hours(pt.normally)}</span></>, sub: [pt.hastily ? `빠르게 ${hours(pt.hastily)}` : '', pt.completely ? `전부 ${hours(pt.completely)}` : ''].filter(Boolean).join(' · ') || undefined });
+  else if (pt && pt.kind !== 'hours' && comingSoon) tiles.push({ key: 'time', label: pt.label, value: pt.text, valueClass: 'is-text' });
+  if (comingSoon && friendsMax) tiles.push({ key: 'party', label: '인원', value: friendsMax === 1 ? '혼자' : <>최대 <span className="num">{friendsMax}</span>명</> });
+  if (comingSoon && game.entry_barrier) tiles.push({ key: 'gate', label: '진입장벽', value: game.entry_barrier, valueClass: 'is-text' });
   // korean_support가 비어 있으면(아직 확인 전) 칸을 숨긴다 — "지원 안 함"은 스팀에서 한국어 없음을 확인한 게임만
-  if (game.korean_support) tiles.push({ key: 'lang', label: '한국어', value: !koreanOk ? '지원 안 함' : game.korean_support === '자막+더빙' ? '자막 · 더빙' : '자막', valueClass: `is-text${koreanOk ? '' : ' is-down'}` });
-  if (!comingSoon) {
-    if (showPriceRecord && game.lowest_price >= 100) tiles.push({ key: 'low', label: '역대 최저가', value: <span className="num">₩{Math.round(game.lowest_price).toLocaleString('ko-KR')}</span>, sub: timing === 'best' ? '지금이 최저가' : lowestDate || undefined });
-  }
+  if (comingSoon && game.korean_support) tiles.push({ key: 'lang', label: '한국어', value: !koreanOk ? '지원 안 함' : game.korean_support === '자막+더빙' ? '자막 · 더빙' : '자막', valueClass: `is-text${koreanOk ? '' : ' is-down'}` });
 
   // 줄 목록(dl) 한 줄 — 왼쪽 라벨, 오른쪽 값(굵게, 오른쪽 정렬)
   const dlRows = (rows: [string, ReactNode][]) => rows.map(([k, v]) => <div key={k} className="gd-dl-row"><dt>{k}</dt><dd>{v}</dd></div>);
@@ -474,9 +480,13 @@ export default async function GameDetail({ params }: { params: Promise<{ id: str
       <div className="gd-layout">
         <div className="gd-main">
           {/* 1 한눈에 보기 — 인원·진입장벽·한국어·가격·평가·동접 (출시 예정작은 D-day·데모·순위) */}
-          {tiles.length > 0 && (
+          {comingSoon ? tiles.length > 0 && (
             <GdSection title="한눈에 보기">
               <StatTiles tiles={tiles} />
+            </GdSection>
+          ) : (
+            <GdSection title="한눈에 보기" right={<span className="gl-src">Steam·ITAD 기준 · 하루 한 번 갱신</span>}>
+              <Glance data={glance} />
             </GdSection>
           )}
 
