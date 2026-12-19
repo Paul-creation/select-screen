@@ -23,11 +23,13 @@ description: 인스타 큐레이터(겜로그·게임 큐레이션 등) 게시�
    - 미리보기: `node --env-file=.env.local scripts/bulk-import.mjs --curator data/meta/curator-games.json`
    - 반영: 같은 명령에 `--apply`. 끝에서 `fill-new-game`이 자동으로 새 게임만 보강한다(`enrich-itad-heat`로 ITAD 역대 최저가 포함, 출시 예정 게임은 제외). `--no-fill`은 쓰지 않는다.
    - 가격·리뷰·동접은 다음 데일리가 채운다.
-6. 게시물을 `curator_posts`에 연결한다. 한 게임당 한 행이고 컬럼은 `curator_id, game_id, post_url, post_type('single'|'collection'), post_title, posted_at`이다. 한 줄 문구는 `post_title`에 게시물 문구 그대로 넣는다(120자 제한이라 넘으면 자르지 말고 알린다).
+6. 게시물을 `curator_posts`에 연결한다. 한 게임당 한 행이고 컬럼은 `curator_id, game_id, post_url, post_type('single'|'collection'), post_title, posted_at, position, collection_intro`이다.
+   - `position`: 게시물에 나온 순서대로 1부터 넣는다. 화면은 같은 게시물 안에서 `position` 오름차순으로 보여준다.
+   - `post_title`: 게시물 제목이고 그 게시물의 모든 행에 같은 값을 넣는다. 단일 게시물은 게시물 한 줄 문구를 그대로 넣는다(120자 제한이라 넘으면 자르지 말고 알린다).
+   - `collection_intro`: 모음집 소개. 같은 게시물의 모든 행에 같은 값을 넣고, 소개가 없거나 단일이면 null이다. 원문 그대로 넣는다.
+   - 모음집의 게임별 한 줄 문구는 저장할 컬럼이 없다. 보고서에 적기만 하고 넣지 않는다.
    - 게임이 5번에서 막 들어와 `game_id`를 알아야 하면 `steam_appid`로 읽어 온다.
-   - 순서 컬럼은 없고 화면은 `posted_at` 내림차순, 그다음 `id`로 정렬한다. 게시물 순서를 DB에 따로 저장할 수 없으니, 순서가 중요하면 "정해줄 것"에 적는다.
-   - 모음집 소개 문구를 저장할 컬럼도 없다(`curators.bio`는 계정 소개). 소개는 보고서에 적기만 하고 넣지 않는다.
-   - 쓰기는 SQL로만 한다. 실행하지 말고 채팅에 한 줄로 준다(Paul이 Supabase SQL 에디터에서 실행). 게임이 아직 DB에 없는 경우 대안은 `curator_game_queue`(`appid, curator_id, post_url, post_type, post_title, posted_at`) insert 한 줄이고, 다음 데일리의 `import-curator-queue --apply`가 가져와 연결한다.
+   - 쓰기는 SQL로만 한다. 실행하지 말고 채팅에 한 줄로 준다(Paul이 Supabase SQL 에디터에서 실행). 게임이 아직 DB에 없는 경우 대안은 `curator_game_queue`(`appid, curator_id, post_url, post_type, post_title, posted_at`) insert 한 줄이고, 다음 데일리의 `import-curator-queue --apply`가 가져와 연결한다. 대기열 경로는 `position`·`collection_intro`를 아직 안 옮기므로, 이 경우 연결된 뒤 `update`로 채울 SQL도 같이 준다.
 7. SQL 실행 뒤(또는 연결이 끝난 뒤) `/c/[handle]`, 메인, 새 게임 상세 페이지를 갱신한다. `POST {NEXT_PUBLIC_SITE_URL}/api/admin/revalidate`에 `x-admin-key: $ADMIN_REVALIDATE_KEY`, 본문 `{ "curators": ["<handle>"], "ids": ["<game uuid>", ...] }`(`scripts/lib/revalidateGames.mjs`의 `revalidateCurators`와 같음). 키 값은 출력하지 않는다. 키가 없으면 생략하고 하루 안에 저절로 갱신된다고 보고한다.
 8. 숨김 게임은 이유(`hidden`, 판정 사유)만 보고한다. 숨김을 풀지 않는다.
 

@@ -168,6 +168,7 @@ export default function CuratorGames({ curator, games, sections, tab, filterPara
                 <div className="cg-coll-title">
                   <span className="cg-coll-label">모음집 · 게임 {ids.length}개</span>
                   <h3>{s.titled ? quoted(s.title) : s.title}</h3>
+                  {s.intro && <p className="cg-coll-intro">{s.intro}</p>}
                 </div>
                 <span className="cg-coll-right">{mmdd(s.postedAt)}<InstaButton url={s.url} curator={curator} gameId={null} /></span>
               </div>

@@ -42,13 +42,18 @@ export async function getCurator(handle: string, includePending = false): Promis
   return second.error || !second.data ? null : ({ ...(second.data as unknown as Curator), bio: null });
 }
 
-// post_title 칸이 아직 없는 DB(마이그레이션 전)면 그 칸 없이 다시 조회
+// position·collection_intro·post_title 칸이 아직 없는 DB(마이그레이션 전)면 그 칸 없이 차례로 다시 조회
 export async function getCuratorPosts(curatorId: string, includePending = false): Promise<CuratorPost[]> {
   const q = (cols: string) => reader(includePending).from('curator_posts').select(cols).eq('curator_id', curatorId).order('posted_at', { ascending: false }).order('id');
-  const first = await q('id, game_id, post_url, post_type, post_title, posted_at');
-  if (!first.error && first.data) return first.data as unknown as CuratorPost[];
-  const second = await q('id, game_id, post_url, post_type, posted_at');
-  return second.error || !second.data ? [] : (second.data as unknown as CuratorPost[]);
+  for (const cols of [
+    'id, game_id, post_url, post_type, post_title, posted_at, position, collection_intro',
+    'id, game_id, post_url, post_type, post_title, posted_at',
+    'id, game_id, post_url, post_type, posted_at',
+  ]) {
+    const r = await q(cols);
+    if (!r.error && r.data) return r.data as unknown as CuratorPost[];
+  }
+  return [];
 }
 
 // 프로필 페이지 한 번에 (includePending는 관리자 미리보기 전용) — 계정·게시물·카드 게임 (페이지와 메타데이터가 같은 요청 안에서 한 번만 조회)

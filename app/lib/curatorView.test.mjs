@@ -42,3 +42,15 @@ test('게시물 종류(post_type)와 제목 유무: collection이 하나라도 �
   const s = groupByPost(posts, vis);
   assert.deepEqual(s.map((x) => [x.key, x.postType, x.titled]), [['u1', 'single', false], ['u2', 'collection', true]]);
 });
+
+test('모음집: 같은 게시물 안은 position 오름차순(없으면 맨 뒤), 소개는 있는 행에서', () => {
+  const posts = [
+    P('a', 'g1', 'u1', '2026-10-04T00:00:00Z', { post_type: 'collection', position: 3 }),
+    P('b', 'g2', 'u1', '2026-10-04T00:00:00Z', { post_type: 'collection', position: 1, collection_intro: ' 소개 ' }),
+    P('c', 'g3', 'u1', '2026-10-04T00:00:00Z', { post_type: 'collection' }),
+  ];
+  const s = groupByPost(posts, vis)[0];
+  assert.deepEqual(s.gameIds, ['g2', 'g1', 'g3']);
+  assert.equal(s.intro, '소개');
+  assert.equal(groupByPost([P('x', 'g1', 'u9', '2026-10-04T00:00:00Z')], vis)[0].intro, '');
+});

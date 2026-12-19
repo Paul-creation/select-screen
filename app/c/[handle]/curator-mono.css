@@ -69,6 +69,7 @@
 .cg-coll-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .cg-coll-title { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .cg-coll-label { font-size: 12px; font-weight: 900; letter-spacing: .12em; color: var(--ink-muted); }
+.cg-coll-intro { margin: 0; font-size: var(--fs-s); line-height: 1.5; color: var(--text-2); word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cg-coll-title h3 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
 .cg-coll-right { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-muted); }
 .cg-coll-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
