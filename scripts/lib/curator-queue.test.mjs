@@ -46,3 +46,8 @@ test('일일 요약 줄: 아무 일도 없으면 빈 문자열', () => {
   assert.match(queueLine({ added: 2, linked: 3, left: 0 }), /큐레이터 게임 추가 2개 \(게시물 연결 3개\)/);
   assert.match(queueLine({ added: 0, linked: 0, left: 1 }), /대기 중 1개/);
 });
+
+test('게임이 없는 뉴스 행(appid 없음·post_type news)은 대기에서 뺀다', () => {
+  const rows = [row({ id: 'a' }), row({ id: 'n1', post_type: 'news' }), row({ id: 'n2', appid: null })];
+  assert.deepEqual(pendingRows(rows, NOW).map((r) => r.id), ['a']);
+});

@@ -109,6 +109,15 @@
 .cv-foot { margin: 40px 0 0; text-align: center; font-size: 13px; line-height: 1.6; color: var(--cv-dim); word-break: keep-all; }
 
 @media (max-width: 1023px) { .cv-profile { padding: 28px; gap: 24px; flex-wrap: wrap; } .cv-stats { width: 100%; } .cv-stats > div:first-child { padding-left: 0; } .cv-name { font-size: 48px; } }
+/* 뉴스 카드 — 게임 없이 저장된 게시물: 날짜 · 종류 칩 · 헤드라인 · 원본 링크 (이미지 없음) */
+.cv-news { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.cv-news-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 22px 24px; background: var(--cv-card); border: 1px solid var(--cv-line); border-radius: 14px; }
+.cv-news-top { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--cv-sub2); }
+.cv-news-date { font-family: var(--font-num); font-weight: 700; }
+.cv-news-chip { padding: 3px 10px; font-size: 12px; font-weight: 800; color: var(--cv-blue-ink); border: 1px solid var(--cv-blue-ink); border-radius: 999px; }
+.cv-news-title { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.4; color: var(--cv-cream); overflow-wrap: anywhere; }
+.cv-news-link { margin-top: auto; font-size: 14px; font-weight: 700; color: var(--cv-sub); text-decoration: none; }
+.cv-news-link:hover { color: var(--cv-cream); }
 @media (prefers-reduced-motion: reduce) { .cv-card { transition: none; } .cv-card:hover { transform: none; } }
 @media (max-width: 640px) {
   .cv-profile { flex-direction: column; align-items: center; text-align: center; padding: 24px 18px; gap: 18px; border-radius: 16px; }
@@ -124,7 +133,7 @@
   .cv-tabs { display: flex; } .mn-inner .cv-tab { flex: 1; }
   .cv-ctl-right { gap: 10px; }
   .cv-vsep { display: none; }
-  .cv-single { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .cv-single, .cv-news { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .cv-coll { padding: 20px 16px; border-radius: 16px; }
   .cv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
   .cv-row { flex-wrap: wrap; gap: 8px 12px; padding: 14px 16px; }

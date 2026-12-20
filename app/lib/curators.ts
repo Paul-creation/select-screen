@@ -62,7 +62,7 @@ export const getCuratorProfile = cache(async (handle: string, includePending = f
   const curator = await getCurator(handle, includePending);
   if (!curator) return null;
   const posts = await getCuratorPosts(curator.id, includePending);
-  const ids = [...new Set(posts.map((p) => p.game_id))];
+  const ids = [...new Set(posts.map((p) => p.game_id).filter((id): id is string => !!id))];
   const cards = await getCardGames(ids).catch(() => []);
   // 목록 공통 칸(INDEX_FIELDS)에는 세로 포스터 주소가 없어(모든 목록 응답이 커짐) 이 페이지 게임만 따로 읽어 붙인다 — 저장된 값이면 404 요청 없이 바로 그림. 못 읽으면 표준 주소로
   const { data: vert } = ids.length ? await selectGames('id, cover_vertical_url').in('id', ids) : { data: [] };
@@ -74,7 +74,7 @@ export const getCuratorProfile = cache(async (handle: string, includePending = f
 // 공유 미리보기용 — 보이는 게임 수만 (카드 조회보다 가볍게)
 export async function getCuratorGameCount(curatorId: string): Promise<number | null> {
   const posts = await getCuratorPosts(curatorId);
-  const ids = [...new Set(posts.map((p) => p.game_id))];
+  const ids = [...new Set(posts.map((p) => p.game_id).filter((id): id is string => !!id))];
   if (!ids.length) return 0;
   const { data, error } = await selectGames('id').in('id', ids);
   return error || !data ? null : data.length;
@@ -99,6 +99,7 @@ export async function getHomeCurators(): Promise<HomeCurators | null> {
     .from('curator_posts')
     .select('curator_id, game_id, posted_at')
     .in('curator_id', shown.map((c) => c.id))
+    .not('game_id', 'is', null)
     .order('posted_at', { ascending: false })
     .order('id');
   if (error || !posts?.length) return null;

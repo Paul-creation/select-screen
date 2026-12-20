@@ -1,5 +1,6 @@
 // 계정 프로필 페이지의 순수 계산 — 게시물별 묶기, 날짜 글자, 게임 전체 보기의 필터·정렬 (화면·테스트 공용)
-export type PostRow = { id: string; game_id: string; post_url: string; post_type: 'single' | 'collection'; post_title?: string | null; posted_at: string; position?: number | null; collection_intro?: string | null; item_note?: string | null };
+// game_id가 null이고 post_type이 'news'인 행 = 게임 없이 게시물만 저장한 뉴스 (게임 카드 대신 뉴스 카드로 그린다)
+export type PostRow = { id: string; game_id: string | null; post_url: string; post_type: 'single' | 'collection' | 'news'; post_title?: string | null; posted_at: string; position?: number | null; collection_intro?: string | null; item_note?: string | null };
 // postType: post_type 기준(한 게시물 안에 collection 행이 하나라도 있으면 collection). titled: post_title이 실제로 있는지(없으면 title은 게임 이름·"게임 N개 모음" 대체값)
 export type PostSection = { key: string; url: string; postedAt: string; title: string; titled: boolean; postType: 'single' | 'collection'; gameIds: string[]; intro: string; notes: Record<string, string> };
 export type GameEntry = { gameId: string; postedAt: string; posts: { id: string; url: string }[] };
@@ -10,7 +11,7 @@ export function groupByPost(posts: PostRow[], visible: Map<string, string>): Pos
   const map = new Map<string, PostSection>();
   const pos = new Map<string, Map<string, number>>(); // 게시물 → 게임 → position (없으면 맨 뒤, 같으면 들어온 순서)
   for (const p of posts) {
-    if (!visible.has(p.game_id)) continue;
+    if (!p.game_id || !visible.has(p.game_id)) continue;
     const cur = map.get(p.post_url);
     const title = p.post_title?.trim() || '';
     const intro = p.collection_intro?.trim() || '';
@@ -38,11 +39,28 @@ export function groupByPost(posts: PostRow[], visible: Map<string, string>): Pos
     .sort((a, b) => (a.postedAt < b.postedAt ? 1 : a.postedAt > b.postedAt ? -1 : 0));
 }
 
+// 뉴스 카드 — game_id 없이 저장된 게시물. 같은 post_url은 한 장 (최신순)
+export type NewsItem = { key: string; url: string; postedAt: string; title: string };
+export function newsOf(posts: PostRow[]): NewsItem[] {
+  const map = new Map<string, NewsItem>();
+  for (const p of posts) {
+    if (p.game_id) continue;
+    const title = p.post_title?.trim() || '';
+    const cur = map.get(p.post_url);
+    if (!cur) map.set(p.post_url, { key: p.post_url, url: p.post_url, postedAt: p.posted_at, title });
+    else {
+      if (p.posted_at > cur.postedAt) cur.postedAt = p.posted_at;
+      if (!cur.title && title) cur.title = title;
+    }
+  }
+  return [...map.values()].sort((a, b) => (a.postedAt < b.postedAt ? 1 : a.postedAt > b.postedAt ? -1 : 0));
+}
+
 // 게임별로 묶기 — 순서는 게임의 가장 최신 posted_at 기준 (posts는 최신순으로 들어온다)
 export function groupByGame(posts: PostRow[], visible: Map<string, string>): GameEntry[] {
   const map = new Map<string, GameEntry>();
   for (const p of posts) {
-    if (!visible.has(p.game_id)) continue;
+    if (!p.game_id || !visible.has(p.game_id)) continue;
     const cur = map.get(p.game_id);
     if (!cur) map.set(p.game_id, { gameId: p.game_id, postedAt: p.posted_at, posts: [{ id: p.id, url: p.post_url }] });
     else {

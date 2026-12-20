@@ -10,11 +10,11 @@ import { getPriceInfo, PRICE_TYPE_LABEL } from '../lib/price';
 import { playersText } from '../lib/players';
 import { gradeColor } from '../lib/reviewGrade';
 import { isComingSoon, comingSoonLabel, hasDemo } from '../lib/release';
-import { type GameFilter, type GameSort, type PostSection } from '../lib/curatorView';
+import { type GameFilter, type GameSort, type NewsItem, type PostSection, dateLabel } from '../lib/curatorView';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 게임 카드 칸은 목록(gameIndex)과 같은 느슨한 모양
 type Game = any;
-export type Tab = 'single' | 'collection';
+export type Tab = 'single' | 'collection' | 'news';
 const STEP = 8; // 단일 소개는 처음 8개, "이전 게시물 더 보기"를 누를 때마다 8개씩
 
 const FILTERS: { key: GameFilter; label: string }[] = [
@@ -134,7 +134,7 @@ function CollectionRow({ card, games, onOpen }: { card: Card; games: Record<stri
 
 // 계정 프로필 본문 — 탭 "단일 소개 N / 모음집 N"(post_type 기준) + 필터·정렬(두 탭 모두 적용)
 // 탭·필터·정렬은 주소(?view=single|collection, ?f=, ?s=)에 담는다 (읽기는 CuratorBody). 예전 ?view=all은 단일, ?post=<주소>는 그 게시물이 속한 탭으로 본다
-export default function CuratorGames({ curator, games, sections, tab, filterParam, sortParam }: { curator: string; games: Record<string, Game>; sections: PostSection[]; tab: Tab; filterParam: string; sortParam: string }) {
+export default function CuratorGames({ curator, games, sections, news, tab, filterParam, sortParam }: { curator: string; games: Record<string, Game>; sections: PostSection[]; news: NewsItem[]; tab: Tab; filterParam: string; sortParam: string }) {
   const router = useRouter();
   const filters = filterParam.split(',').filter((x): x is GameFilter => FILTERS.some((f) => f.key === x));
   const sort: GameSort = SORTS.some((s) => s.key === sortParam) ? (sortParam as GameSort) : 'recent';
@@ -150,7 +150,7 @@ export default function CuratorGames({ curator, games, sections, tab, filterPara
 
   const filterKey = filters.join(',');
   // 탭 숫자는 필터와 상관없는 전체 게시물 수. 목록은 필터에 맞는 게임만 남기고(모음집은 그 게임들만), 남은 게임이 없는 게시물은 숨긴다
-  const counts = useMemo(() => ({ single: sections.filter((s) => s.postType === 'single').length, collection: sections.filter((s) => s.postType === 'collection').length }), [sections]);
+  const counts = useMemo(() => ({ news: news.length, single: sections.filter((s) => s.postType === 'single').length, collection: sections.filter((s) => s.postType === 'collection').length }), [sections, news]);
   const cards = useMemo(() => {
     const passes = (id: string) => {
       const f = factsOf(games[id]);
@@ -193,11 +193,11 @@ export default function CuratorGames({ curator, games, sections, tab, filterPara
 
       <div className="cv-controls">
         <div className="cv-tabs" role="tablist" aria-label="보기 전환">
-          {([['single', '단일 소개'], ['collection', '모음집']] as const).map(([key, label]) => (
+          {([['single', '단일 소개'], ['collection', '모음집'], ['news', '뉴스']] as const).filter(([key]) => key !== 'news' || news.length > 0 || tab === 'news').map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} className="cv-tab" onClick={() => setTab(key)}>{label} <span className="cv-tab-n">{counts[key]}</span></button>
           ))}
         </div>
-        <div className="cv-ctl-right">
+        {tab !== 'news' && <div className="cv-ctl-right">
           <div className="cv-chips" role="group" aria-label="필터">
             {FILTERS.map((f) => (
               <button key={f.key} type="button" className="cv-chip" aria-pressed={filters.includes(f.key)} onClick={() => toggle(f.key)}>{f.label}</button>
@@ -210,10 +210,22 @@ export default function CuratorGames({ curator, games, sections, tab, filterPara
               {SORTS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>
           </label>
-        </div>
+        </div>}
       </div>
 
-      {cards.length === 0 ? (
+      {tab === 'news' ? (
+        news.length === 0 ? <p className="tl-note">뉴스 게시물이 없어요.</p> : (
+          <ul className="cv-news">
+            {news.map((n) => (
+              <li key={n.key} className="cv-news-card">
+                <span className="cv-news-top"><span className="cv-news-date">{dateLabel(n.postedAt)}</span><span className="cv-news-chip">뉴스</span></span>
+                <h3 className="cv-news-title">{n.title || '인스타그램 게시물'}</h3>
+                <OutboundLink href={n.url} curator={curator} className="cv-news-link">원본 게시물 보기 ↗</OutboundLink>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : cards.length === 0 ? (
         <p className="tl-note">{filters.length ? '조건에 맞는 게시물이 없어요.' : tab === 'single' ? '단일 소개 게시물이 없어요.' : '모음집 게시물이 없어요.'}</p>
       ) : tab === 'single' ? (
         <>

@@ -1,7 +1,7 @@
 // 실행: npm test — 계정 프로필 페이지 묶기·날짜·필터·정렬
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupByPost, groupByGame, dateLabel, filterSortEntries } from './curatorView.ts';
+import { groupByPost, groupByGame, newsOf, dateLabel, filterSortEntries } from './curatorView.ts';
 
 const vis = new Map([['g1', '게임1'], ['g2', '게임2'], ['g3', '게임3']]);
 const P = (id, game_id, post_url, posted_at, extra = {}) => ({ id, game_id, post_url, post_type: 'single', posted_at, ...extra });
@@ -58,4 +58,12 @@ test('모음집: 같은 게시물 안은 position 오름차순(없으면 맨 뒤
 test('item_note: 게임별로 모아 공백을 다듬고 비면 넣지 않는다', () => {
   const s = groupByPost([P('a', 'g1', 'u1', '2026-10-04T00:00:00Z', { item_note: ' 한 줄 ' }), P('b', 'g2', 'u1', '2026-10-04T00:00:00Z', { item_note: '  ' })], vis)[0];
   assert.deepEqual(s.notes, { g1: '한 줄' });
+});
+
+test('뉴스(game_id 없음): 게임 묶음에서는 빠지고 뉴스 카드로만, 같은 게시물은 한 장·최신순', () => {
+  const N = (id, url, at, title) => ({ id, game_id: null, post_url: url, post_type: 'news', posted_at: at, post_title: title });
+  const posts = [P('a', 'g1', 'u1', '2026-10-04T00:00:00Z'), N('n1', 'x1', '2026-12-01T00:00:00Z', '신작 소식'), N('n2', 'x2', '2026-12-05T00:00:00Z', '발표')];
+  assert.deepEqual(groupByPost(posts, vis).map((x) => x.key), ['u1']);
+  assert.deepEqual(groupByGame(posts, vis).map((x) => x.gameId), ['g1']);
+  assert.deepEqual(newsOf(posts).map((x) => [x.key, x.title]), [['x2', '발표'], ['x1', '신작 소식']]);
 });

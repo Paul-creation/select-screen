@@ -10,7 +10,8 @@ const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' })
 // 이번에 처리할 대기열 행: 아직 안 가져왔고(imported_at 없음) 너무 오래되지 않은 것
 export function pendingRows(rows, now = Date.now()) {
   const limit = now - RETRY_DAYS * 24 * 60 * 60 * 1000;
-  return rows.filter((r) => !r.imported_at && new Date(r.created_at).getTime() >= limit);
+  // 게임이 없는 뉴스 게시물(post_type 'news'·appid 없음)은 가져올 게임이 없으니 건너뛴다 — curator_posts에 game_id 없이 직접 넣는다
+  return rows.filter((r) => !r.imported_at && r.appid && r.post_type !== 'news' && new Date(r.created_at).getTime() >= limit);
 }
 
 // 대기열 행 + appid → game_id 표 → 넣을 curator_posts 행과 가져온 행 id
