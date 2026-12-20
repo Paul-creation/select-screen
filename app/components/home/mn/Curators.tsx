@@ -2,12 +2,13 @@
 // 데이터는 서버(page.tsx → getHomeCurators)가 고름: 동의 계정(show_on_home) 2개 미만이면 null이라 섹션 자체를 그리지 않는다
 // 카드 전체 링크는 이름 링크의 ::after로 펼친 것(a 안에 a 금지) — 인스타그램 링크는 그 위(z-index)에 따로 둔다. 큐레이터 목록 페이지가 아직 없어 "전체 보기"는 없음
 import Link from 'next/link';
-import GameImage from '../../GameImage';
+import MosaicImg from './MosaicImg';
 import OutboundLink from '../../OutboundLink';
 import type { HomeCurators } from '../../../lib/curators';
 import type { Cover } from '../../../lib/homeMain';
 
-const wideSrc = (c: Cover) => (c.appid ? `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${c.appid}/header.jpg` : c.wide);
+// 후보 순서: 저장된 가로 이미지(해시 포함) → 조립한 스팀 주소(해시 없음, 새 게임은 404) → 없으면 칸을 비움
+const wideSrcs = (c: Cover): string[] => [c.wide, c.appid ? `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${c.appid}/header.jpg` : null].filter((s): s is string => !!s);
 
 export default function Curators({ data }: { data: HomeCurators | null }) {
   if (!data) return null;
@@ -20,12 +21,12 @@ export default function Curators({ data }: { data: HomeCurators | null }) {
       </header>
       <ul className="mn-cur-grid">
         {data.cards.map((c) => {
-          const shots = c.covers.map(wideSrc).filter((s): s is string => !!s).slice(0, 3);
+          const shots = c.covers.map(wideSrcs).filter((l) => l.length > 0).slice(0, 3);
           return (
             <li key={c.handle} className="mn-cur-card">
               {shots.length > 0 && (
                 <span className={`mn-cur-mosaic n${shots.length}`} aria-hidden="true">
-                  {shots.map((src, i) => <GameImage key={i} src={src} alt="" loading="lazy" decoding="async" />)}
+                  {shots.map((srcs, i) => <MosaicImg key={i} srcs={srcs} />)}
                 </span>
               )}
               <div className="mn-cur-body">

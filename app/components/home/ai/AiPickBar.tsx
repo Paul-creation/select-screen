@@ -44,10 +44,12 @@ const fromQuery = (q: AbQuery): Cond => {
 const nText = (n: number | null) => (n == null ? '' : n === 1 ? '혼자' : n >= 5 ? `${n}명 이상` : `${n}명`);
 
 function CardImage({ c }: { c: Card }) {
-  const stored = c.cover_image_url || c.card_image_url || null;
-  const [src, setSrc] = useState<string | null>(c.steam_appid ? steam(c.steam_appid) : stored);
+  // 후보 순서: 저장된 주소(해시 포함) → 조립한 스팀 주소(새 게임은 404) → 없으면 비움
+  const srcs = [c.cover_image_url || c.card_image_url, c.steam_appid ? steam(c.steam_appid) : null].filter((s): s is string => !!s);
+  const [idx, setIdx] = useState(0);
+  const src = srcs[idx];
   if (!src) return null;
-  return <img src={src} alt="" loading="lazy" decoding="async" onError={() => setSrc((cur) => (cur !== stored ? stored : null))} />;
+  return <img key={src} src={src} alt="" loading="lazy" decoding="async" onError={() => setIdx((i) => i + 1)} />;
 }
 
 export default function AiPickBar({ games }: { games: any[] | null }) { // eslint-disable-line @typescript-eslint/no-explicit-any
