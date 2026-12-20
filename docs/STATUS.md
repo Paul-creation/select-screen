@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-12-19 (main e69fc70)
+기준: 2026-12-20 (main 202f1f5)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 12/20: chore/ai-pick-cap-1000 — 사이트 전체 AI 하루 상한(aiGuard GLOBAL_DAILY) 300→1000. 캐시 응답은 원래 세지 않고 실제 AI 호출만 셈(코드 변경 없음). CLAUDE.md·launch-checklist 숫자도 맞춤. build·test 676개 통과
 - 12/19: fix/ai-pick-back-restore — '알아서 골라줘' 결과를 상세에서 뒤로가기·"← 뒤로"로 돌아와도 유지: 결과·조건·이미 보여준 id를 sessionStorage(탭 단위, 30분)에 저장하고 주소에 ?pick=<id>를 history.replaceState로 붙임(히스토리·스크롤 없음). 돌아오면 AI 호출 없이 같은 3장(운영진 추천 포함)을 애니메이션 없이 그리고 누른 카드가 보이게 함. ✕·조건 바꾸기·다시 고르기 시작 때 지움. BackLink·GameLink는 이미 맞게 동작해 변경 없음. build·test 676개 통과
 - 12/19: feat/detail-curator-redesign — 상세 "한눈에 보기"를 3열 2줄 5칸(Steam 평가·지금 동접·인원·진입장벽·한국어, 역대 최저가 칸 삭제, 값 없으면 "정보 없음")으로 개편(app/components/detail/Glance.tsx, 출시 예정작은 기존 타일). 큐레이터 페이지 개편: 프로필 패널(브래킷은 프사 하나), 최신 모음집 띠, 세그먼트 탭·필터 칩·정렬 드롭다운, 가로 헤더 단일 소개 카드, 펼친/접힌 모음집, 맨 아래 권리 문구. docs/design.md(아이콘·브래킷·파랑·상태색 표) 갱신. build·test 669개 통과
 - 11/28: fix/category-refresh — 매주 갱신에 check-single-to-multi 추가: DB steam_categories가 싱글만인 게임(숨김 제외)을 스팀 GetItems 100개씩(약 9번, 약 11초)로 다시 확인해 멀티·협동이 생긴 게임을 로그·scripts/.cache/single-to-multi.json에 남김(DB는 안 고침)
