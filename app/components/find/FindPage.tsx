@@ -11,7 +11,7 @@ import { useMyPc } from '../pcspec/useMyPc';
 import { useOwned } from '../owned/useOwned';
 import { useGameIndex } from '../../lib/useGameIndex';
 import { makeAbCtx, makeKwMatcher } from '../../lib/abCtx';
-import { EMPTY_QUERY, PRICE_ALL, SORTS, parseQuery, queryHref, sortOf, summaryParts, type AbQuery, type SortKey, type ViewKey } from '../../lib/abSearch';
+import { EMPTY_QUERY, PRICE_ALL, SORTS, fitOrder, parseQuery, queryHref, sortOf, summaryParts, type AbQuery, type SortKey, type ViewKey } from '../../lib/abSearch';
 import { appliedChips, filterGames, findGames, type FindEnv } from '../../lib/findSearch';
 import { MAX_COMPARE, compareBlockReason } from '../../lib/compareRule';
 import { readPick, useComparePick, writePick } from '../../lib/compareStore';
@@ -85,6 +85,8 @@ export default function FindPage() {
     [index.tree, ctx, kw, pc, hideOwnedActive, owned],
   );
   const list = useMemo(() => (index.games ? findGames(index.games, q, env) : null), [index.games, q, env]);
+  // 잘 맞는 순 맨 위 "지금 뜨는" 자리 — 그 카드에만 이유 배지(다시 뜨는 중·요즘 뜨는 중·신작)를 단다
+  const trendTopIds = useMemo(() => (list && sortOf(q) === 'fit' ? new Set(fitOrder(list, q, env.ctx).top.map((g) => g.id)) : null), [list, q, env.ctx]);
 
   // 조건이 바뀌면 처음 24개부터 (정렬·보기만 바뀔 땐 그대로)
   const condKey = queryHref({ ...q, sort: null, view: 'row' });
@@ -165,7 +167,7 @@ export default function FindPage() {
                 <>
                   <ul className={q.view === 'card' ? 'fd-grid' : 'fd-list'}>
                     {list.slice(0, shown).map((g, i) => {
-                      const props = { g, i, q, ctx, picked: compare.ids.includes(g.id), onCompare: compare.toggle };
+                      const props = { g, i, q, ctx, picked: compare.ids.includes(g.id), onCompare: compare.toggle, trendTop: trendTopIds?.has(g.id) };
                       return q.view === 'card' ? <FindCard key={g.id} {...props} /> : <FindRow key={g.id} {...props} />;
                     })}
                   </ul>

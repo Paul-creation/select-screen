@@ -82,7 +82,7 @@ export async function getGameIndex(ids?: string[]) {
       .range(from, to)),
     readAllPages((from, to) => only(selectGames('id, goty_awards')).not('goty_awards', 'is', null).order('id').range(from, to)),
     readAllPages((from, to) => only(selectGames('id')).eq('has_crossplay', true).order('id').range(from, to)),
-    readAllPages((from, to) => only(selectGames('id, trend_badge, trend_score')).not('trend_badge', 'is', null).order('id').range(from, to)),
+    readAllPages((from, to) => only(selectGames('id, trend_badge, trend_score, release_date')).not('trend_badge', 'is', null).order('id').range(from, to)),
     readAllPages((from, to) => only(selectGames(SOON_FIELDS)).eq('release_status', 'coming_soon').order('id').range(from, to)),
     readAllPages((from, to) => only(selectGames('id, friendslop')).not('friendslop', 'is', null).order('id').range(from, to)), // 수동 지정 — 칸이 아직 없으면 오류를 무시하고 자동 기준만
     (ids ? getStreamerNamesByGame(ids) : getAllStreamerNames()).catch(() => new Map<string, string[]>()),
@@ -94,7 +94,7 @@ export async function getGameIndex(ids?: string[]) {
   if (error || !list) throw new Error(`게임 목록 조회 실패: ${error?.message}`);
   const gotyById = new Map((goty || []).map((g) => [g.id, g.goty_awards]));
   const crossIds = new Set((cross || []).map((g) => g.id));
-  const trendById = new Map((trend || []).map((g) => [g.id, { trend_badge: g.trend_badge, trend_score: g.trend_score }]));
+  const trendById = new Map((trend || []).map((g) => [g.id, { trend_badge: g.trend_badge, trend_score: g.trend_score, release_date: g.release_date }]));
   const soonById = soonMap(soon);
   const fsById = fsMap(fsRows);
   return (list || []).map((g) => {
@@ -118,11 +118,11 @@ export async function getCardGames(ids: string[]) {
     selectGames('id').in('id', ids).eq('has_crossplay', true),
     supabase.from('game_tags').select('game_id, tag_id, rank').in('game_id', ids).order('rank'),
     selectGames(SOON_FIELDS).in('id', ids).eq('release_status', 'coming_soon'),
-    selectGames('id, trend_badge, trend_score').in('id', ids).not('trend_badge', 'is', null), // 칸이 아직 없으면 오류를 무시하고 배지 없이
+    selectGames('id, trend_badge, trend_score, release_date').in('id', ids).not('trend_badge', 'is', null), // 칸이 아직 없으면 오류를 무시하고 배지 없이
     selectGames('id, friendslop').in('id', ids).not('friendslop', 'is', null), // 수동 지정 — 칸이 아직 없으면 오류를 무시하고 자동 기준만
     getStreamerNamesByGame(ids).catch(() => new Map<string, string[]>()),
   ]);
-  const trendById = new Map((trend || []).map((g) => [g.id, { trend_badge: g.trend_badge, trend_score: g.trend_score }]));
+  const trendById = new Map((trend || []).map((g) => [g.id, { trend_badge: g.trend_badge, trend_score: g.trend_score, release_date: g.release_date }]));
   const soonById = soonMap(soon);
   const fsById = fsMap(fsRows);
   if (error) throw new Error(`게임 카드 조회 실패: ${error.message}`);

@@ -15,7 +15,7 @@ import { isComingSoon, comingSoonLabel } from '../../lib/release';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 게임 칸은 목록(gameIndex)과 같은 느슨한 모양
 type Game = any;
 
-export type CardProps = { g: Game; i: number; q: AbQuery; ctx: AbCtx; picked: boolean; onCompare: (g: Game) => void };
+export type CardProps = { g: Game; i: number; q: AbQuery; ctx: AbCtx; picked: boolean; onCompare: (g: Game) => void; trendTop?: boolean };
 
 function Brackets() {
   return <span className="fd-brk" aria-hidden="true"><i className="tl" /><i className="tr" /><i className="bl" /><i className="br" /></span>;
@@ -26,8 +26,8 @@ function metaOf(g: Game) {
   return [playersText(g).replace('-', '~'), barrier ? `진입장벽 ${barrier}` : '', g.review_percent ? `${g.review_summary ? `${g.review_summary} ` : ''}${g.review_percent}%` : ''].filter(Boolean).join(' · ');
 }
 
-function Why({ g, q, ctx, tour }: { g: Game; q: AbQuery; ctx: AbCtx; tour?: boolean }) {
-  const badges = badgesFor(g, q, ctx);
+function Why({ g, q, ctx, tour, trendTop }: { g: Game; q: AbQuery; ctx: AbCtx; tour?: boolean; trendTop?: boolean }) {
+  const badges = badgesFor(g, q, ctx, 6, trendTop);
   if (!badges.length) return null;
   return (
     <ul className="fd-why" aria-label="이 게임이 조건에 맞는 이유" data-tour={tour ? 'evidence' : undefined}>
@@ -64,7 +64,7 @@ function Compare({ g, picked, onCompare }: { g: Game; picked: boolean; onCompare
   );
 }
 
-export function FindRow({ g, i, q, ctx, picked, onCompare }: CardProps) {
+export function FindRow({ g, i, q, ctx, picked, onCompare, trendTop }: CardProps) {
   const meta = metaOf(g);
   return (
     <li className="fd-hv fd-row">
@@ -76,7 +76,7 @@ export function FindRow({ g, i, q, ctx, picked, onCompare }: CardProps) {
         <GameLink href={`/games/${g.id}`} className="fd-name">{gameName(g)}</GameLink>
         {g.blurb && <p className="fd-blurb">{g.blurb}</p>}
         {meta && <span className="fd-meta">{meta}</span>}
-        <Why g={g} q={q} ctx={ctx} tour={i === 0} />
+        <Why g={g} q={q} ctx={ctx} tour={i === 0} trendTop={trendTop} />
       </div>
       <div className="fd-side">
         <div className="fd-price">
@@ -89,7 +89,7 @@ export function FindRow({ g, i, q, ctx, picked, onCompare }: CardProps) {
   );
 }
 
-export function FindCard({ g, i, q, ctx, picked, onCompare }: CardProps) {
+export function FindCard({ g, i, q, ctx, picked, onCompare, trendTop }: CardProps) {
   const meta = metaOf(g);
   return (
     <li className="fd-hv fd-card">
@@ -101,7 +101,7 @@ export function FindCard({ g, i, q, ctx, picked, onCompare }: CardProps) {
         <GameLink href={`/games/${g.id}`} className="fd-name">{gameName(g)}</GameLink>
         {g.blurb && <p className="fd-blurb">{g.blurb}</p>}
         {meta && <span className="fd-meta">{meta}</span>}
-        <Why g={g} q={q} ctx={ctx} tour={i === 0} />
+        <Why g={g} q={q} ctx={ctx} tour={i === 0} trendTop={trendTop} />
         <div className="fd-card-foot">
           <div className="fd-card-price">
             <span className="fd-price-label">Steam 가격</span>

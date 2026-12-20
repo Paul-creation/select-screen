@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   parseQuery, queryToParams, queryHref, legacyHomeToFind, matchesQuery, badgesFor, groupTotal, fitsPlayers, fitsRange, countFitting, countMatching,
   NO_TAGS, EMPTY_QUERY, summaryParts, sortGames, sortOf, isEmptyQuery, playersRange, rangeToPlayers, matchesTrend, byTrendScore,
+  fitBreakdown, fitOrder, trendLabelOf, kstDay,
 } from './abSearch.ts';
 
 const kw = (g, k) => g.name.toLowerCase().includes(k.toLowerCase());
@@ -194,4 +195,118 @@ test('칸 글자: 여럿이면 "공포 외 1개"', () => {
   assert.equal(summaryParts({ ...EMPTY_QUERY, genres: ['horror', 'cook'] }).what, '공포 외 1개');
   assert.equal(summaryParts({ ...EMPTY_QUERY, genres: ['horror'], kw: '좀비' }).what, '공포 외 1개');
   assert.equal(summaryParts({ ...EMPTY_QUERY, kw: '좀비' }).what, '좀비');
+});
+
+// ---------- 잘 맞는 순 점수 ----------
+const NOW = new Date('2026-12-20T03:00:00Z'); // KST 12/20 12시
+const mk = (id, extra = {}) => ({ id, name: id, min_players: 1, has_online_coop: true, review_positive_percent: 90, review_total: 5000, ...extra });
+const total = (g, q, now = NOW) => fitBreakdown(g, q, NO_TAGS, now).total;
+
+test('인원 곡선: 4명이면 최대 4인 > 6인 > 8인, 최대를 모르면 중간', () => {
+  const q = { ...EMPTY_QUERY, n: 4, how: 'coop' };
+  const p = (max) => fitBreakdown(mk('g', { max_players: max }), q, NO_TAGS, NOW).players;
+  assert.equal(p(4), 1);
+  assert.equal(p(6), 0.85);
+  assert.equal(p(8), 0.7);
+  assert.equal(p(16), 0.5);
+  assert.equal(p(undefined), 0.5);
+  assert.ok(p(4) > p(6) && p(6) > p(8));
+  assert.equal(fitBreakdown(mk('l', { max_players: 4, has_online_coop: false, has_local_coop: true }), q, NO_TAGS, NOW).players, 0.5); // 로컬만 ×0.5
+  assert.equal(fitBreakdown(mk('x', { max_players: 4 }), EMPTY_QUERY, NO_TAGS, NOW).players, 0.5); // 인원 안 고르면 모두 같음
+});
+
+test('인원 곡선: 혼자 · 범위 인원은 0이 아니다', () => {
+  const solo = { ...EMPTY_QUERY, n: 1 };
+  assert.equal(fitBreakdown(mk('s', { solo_mode: 'story', max_players: 1 }), solo, NO_TAGS, NOW).players, 1);
+  assert.equal(fitBreakdown(mk('s', { solo_playable: true, max_players: 4 }), solo, NO_TAGS, NOW).players, 0.7);
+  assert.equal(fitBreakdown(mk('s', { max_players: 4 }), solo, NO_TAGS, NOW).players, 0.4);
+  const range = { ...EMPTY_QUERY, n: 5, nTo: 16 };
+  const r8 = fitBreakdown(mk('r', { min_players: 2, max_players: 8 }), range, NO_TAGS, NOW).players;
+  const r2 = fitBreakdown(mk('r', { min_players: 1, max_players: 2 }), range, NO_TAGS, NOW).players;
+  assert.ok(r8 > 0);
+  assert.ok(r8 > r2); // 5~8명을 다 받는 쪽이 위
+  assert.ok(fitBreakdown(mk('r', { max_players: 4 }), { ...EMPTY_QUERY, n: 2, nTo: 4 }, NO_TAGS, NOW).players > 0);
+  assert.ok(fitBreakdown(mk('r', { max_players: 4 }), { ...EMPTY_QUERY, nTo: 4 }, NO_TAGS, NOW).players > 0); // "4명 이하"(n 없음)
+});
+
+test('점수 요소: 방식 · 품질 · 인기 · 한국어', () => {
+  const b = (g, q = EMPTY_QUERY) => fitBreakdown(g, q, NO_TAGS, NOW);
+  assert.equal(b(mk('a', { has_online_coop: true }), { ...EMPTY_QUERY, how: 'coop' }).how, 1);
+  assert.equal(b(mk('a', { has_online_coop: false, has_local_coop: true }), { ...EMPTY_QUERY, how: 'coop' }).how, 0.4);
+  assert.equal(b(mk('a', { has_pvp: true }), { ...EMPTY_QUERY, how: 'pvp' }).how, 1);
+  assert.equal(b(mk('a'), { ...EMPTY_QUERY, how: 'any' }).how, 0.5);
+  const party = (g) => fitBreakdown(g, { ...EMPTY_QUERY, how: 'party' }, NO_TAGS, NOW).how;
+  assert.equal(party(mk('a', { themes: ['Party'] })), 0.6);
+  assert.equal(party(mk('a', { themes: ['Party'], activities_confirmed: ['minigame'] })), 1);
+  assert.equal(b(mk('a', { review_positive_percent: undefined, review_total: undefined })).quality, (0.75 - 0.6) / 0.4);
+  assert.equal(b(mk('a', { review_positive_percent: 100, review_total: 100000 })).quality > 0.9, true);
+  assert.equal(b(mk('a', { review_positive_percent: 50, review_total: 100000 })).quality, 0); // 하한
+  assert.equal(b(mk('a', { heat_rank: 1 })).pop, 1);
+  assert.equal(b(mk('a', { heat_rank: undefined })).pop, 0);
+  assert.equal(b(mk('a', { heat_rank: 2000 })).pop, 0);
+  assert.equal(b(mk('a', { no_korean: true })).koPenalty, 0.05);
+  assert.equal(b(mk('a', { no_korean: false })).koPenalty, 0);
+});
+
+test('쉬움·할인·무료는 순위에 영향이 없다 (배지는 표시 전용)', () => {
+  const q = { ...EMPTY_QUERY, n: 4, how: 'coop' };
+  const plain = mk('a', { max_players: 4, entry_barrier: '보통' });
+  const decorated = mk('a', { max_players: 4, entry_barrier: '낮음', price_discount: 50, is_free: true, price_final: 0 });
+  assert.equal(total(plain, q), total(decorated, q));
+  assert.ok(badgesFor(decorated, q, NO_TAGS).length > badgesFor(plain, q, NO_TAGS).length); // 배지는 그대로 나온다
+  // 같은 조건을 통과한 게임끼리는 인원 적합도·품질이 순위를 가른다
+  const a = mk('a', { max_players: 4, review_positive_percent: 95, review_total: 20000 });
+  const b = mk('b', { max_players: 8, review_positive_percent: 95, review_total: 20000 });
+  assert.deepEqual(sortGames([b, a], q, NO_TAGS, NOW).map((g) => g.id), ['a', 'b']);
+});
+
+test('지금 뜨는 자리: 신작은 30일 이내만, 출시 예정은 데모가 있을 때만', () => {
+  assert.equal(kstDay(new Date('2026-12-19T15:30:00Z')), '2026-12-20'); // KST 자정 넘김
+  assert.equal(trendLabelOf(mk('n', { trend_badge: 'new', release_date: '2026-11-20' }), NOW), '신작'); // 정확히 30일
+  assert.equal(trendLabelOf(mk('n', { trend_badge: 'new', release_date: '2026-11-19' }), NOW), null); // 31일
+  assert.equal(trendLabelOf(mk('n', { trend_badge: 'new' }), NOW), null); // 출시일 모름
+  assert.equal(trendLabelOf(mk('n', { trend_badge: 'new', release_date: '2026-12-25' }), NOW), null); // 아직 안 나옴
+  assert.equal(trendLabelOf(mk('r', { trend_badge: 'rising_old' }), NOW), '다시 뜨는 중');
+  assert.equal(trendLabelOf(mk('r', { trend_badge: 'rising_recent' }), NOW), '요즘 뜨는 중');
+  assert.equal(trendLabelOf(mk('s', { release_status: 'coming_soon', demo_appid: 1 }), NOW), '출시 예정 · 데모 있음');
+  assert.equal(trendLabelOf(mk('s', { release_status: 'coming_soon', trend_badge: 'rising_old' }), NOW), null); // 데모 없음
+  assert.equal(trendLabelOf(mk('x'), NOW), null);
+});
+
+test('맨 위 3자리: 대상 중 total 높은 순 최대 3개, 인원 0.7 미만은 제외, 나머지 대상은 가산점만', () => {
+  const q = { ...EMPTY_QUERY, n: 4, how: 'coop' };
+  const rising = (id, extra = {}) => mk(id, { trend_badge: 'rising_old', max_players: 4, ...extra });
+  const normal = Array.from({ length: 8 }, (_, i) => mk(`n${i}`, { max_players: 4, review_positive_percent: 99, review_total: 90000, heat_rank: 1 + i }));
+  const targets = [rising('t1', { review_positive_percent: 80 }), rising('t2', { review_positive_percent: 85 }), rising('t3', { review_positive_percent: 70 }), rising('t4', { review_positive_percent: 60 })];
+  const tooBig = rising('big', { max_players: 16, review_positive_percent: 99, review_total: 90000 }); // 인원 0.5 < 0.7 → 대상 아님
+  const { games, top } = fitOrder([...normal, ...targets, tooBig], q, NO_TAGS, NOW);
+  assert.deepEqual(top.map((g) => g.id), ['t2', 't1', 't3']);
+  assert.deepEqual(games.slice(0, 3).map((g) => g.id), ['t2', 't1', 't3']);
+  assert.equal(fitBreakdown(tooBig, q, NO_TAGS, NOW).trendBonus, 0);
+  assert.equal(fitBreakdown(targets[3], q, NO_TAGS, NOW).trendBonus, 0.1); // 4번째 대상은 자리 밖이지만 가산점은 받는다
+  assert.ok(!top.some((g) => g.id === 't4'));
+  // 인원을 안 골랐으면 인원 조건 없이 대상
+  assert.equal(fitBreakdown(tooBig, EMPTY_QUERY, NO_TAGS, NOW).trendBonus, 0.1);
+  // 맨 위 카드 배지 맨 앞에 이유
+  assert.equal(badgesFor(targets[0], q, NO_TAGS, 6, true, NOW)[0].text, '다시 뜨는 중');
+  assert.equal(badgesFor(targets[0], q, NO_TAGS, 6, false, NOW).some((b) => b.text === '다시 뜨는 중'), false);
+  const nb = badgesFor(mk('nn', { trend_badge: 'new', release_date: '2026-12-10' }), { ...EMPTY_QUERY, trend: ['new'] }, NO_TAGS, 6, true, NOW).filter((b) => b.text === '신작');
+  assert.equal(nb.length, 1); // 고른 조건 배지와 겹쳐도 하나
+});
+
+test('날짜 기준 섞기: 같은 날 같은 순서, 날이 바뀌면 달라질 수 있고, 구간이 다르면 점수 순서를 지킨다', () => {
+  const q = { ...EMPTY_QUERY, n: 4 };
+  const same = Array.from({ length: 30 }, (_, i) => mk(`g${i}`, { max_players: 4 })); // 점수가 전부 같다
+  const a = fitOrder(same, q, NO_TAGS, NOW).games.map((g) => g.id);
+  const b = fitOrder([...same].reverse(), q, NO_TAGS, new Date('2026-12-20T14:00:00Z')).games.map((g) => g.id); // 같은 KST 날짜(12/20), 입력 순서만 다름
+  assert.deepEqual(a, b);
+  const nextDay = fitOrder(same, q, NO_TAGS, new Date('2026-12-21T03:00:00Z')).games.map((g) => g.id);
+  assert.notDeepEqual(a, nextDay);
+  const best = mk('best', { max_players: 4, review_positive_percent: 99, review_total: 90000, heat_rank: 1 });
+  const worst = mk('worst', { max_players: 8, review_positive_percent: 60, review_total: 90000 });
+  for (const d of ['2026-12-20T03:00:00Z', '2026-12-21T03:00:00Z', '2026-12-22T03:00:00Z']) {
+    const o = fitOrder([worst, ...same, best], q, NO_TAGS, new Date(d)).games.map((g) => g.id);
+    assert.equal(o[0], 'best');
+    assert.equal(o[o.length - 1], 'worst');
+  }
 });
