@@ -19,7 +19,7 @@ const PER_CLIENT_DAILY: Record<string, number> = {
 // 2차 기준: 같은 IP 하루 상한 (쿠키를 지워 가며 남용하는 것만 막는 느슨한 값)
 const PER_IP_DAILY = 30;
 // 사이트 전체 하루 상한 (AI 호출 수) — guardedClaudeFetch와 reserveGlobalAiCall(알아서 골라줘)이 같은 ai_calls 표를 세어 함께 쓴다
-export const GLOBAL_DAILY = 300;
+export const GLOBAL_DAILY = 1000;
 
 export function getIp(h: Headers) {
   return (h.get('x-forwarded-for') || '').split(',')[0].trim() || h.get('x-real-ip') || 'unknown';

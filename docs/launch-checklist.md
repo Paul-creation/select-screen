@@ -177,7 +177,7 @@ curl -sI https://game-info-hub.vercel.app/games/1 | grep -iE '^(HTTP|location)'
 
 ### AI 한도 사용량 확인 쿼리
 
-한도 (`app/lib/aiGuard.ts`): 사이트 전체 **24시간 300회**(`/api/pick` 포함), IP당 `compare-chat` 10회 · `compare-scores` 10회
+한도 (`app/lib/aiGuard.ts`): 사이트 전체 **24시간 1000회**(`/api/pick` 포함), IP당 `compare-chat` 10회 · `compare-scores` 10회
 
 ```sql
 -- 최근 24시간 전체 사용량 (150 넘으면 모두 차단)

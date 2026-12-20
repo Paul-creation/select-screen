@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
   let overCap = false;
   const callAi = async (signal: AbortSignal, count: number) => {
     if (!process.env.ANTHROPIC_API_KEY) return null;
-    // 사이트 전체 하루 상한(aiGuard, 300회) — 넘으면 AI를 부르지 않고 fallback. 캐시에서 나간 응답은 여기까지 오지 않아 세지 않는다
+    // 사이트 전체 하루 상한(aiGuard, 1000회) — 넘으면 AI를 부르지 않고 fallback. 캐시에서 나간 응답은 여기까지 오지 않아 세지 않는다
     if (!(await capP)) { overCap = true; return null; }
     after(() => recordAiCall(req.headers, 'pick'));
     try {
