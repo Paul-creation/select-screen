@@ -88,13 +88,13 @@ export async function getCuratorGameCount(curatorId: string): Promise<number | n
 // 계정마다 카드 하나: 소개한 게임 수(같은 게임은 한 번)·게시물 수(보이는 게임에 연결된 게시물)·최근 게시물 순 게임 표지 5장·최근 게임 이름 3개. 출시 예정 게임도 포함
 // 계정 순서는 소개한 게임 수 많은 순 (같으면 handle 순)
 export const HOME_CURATORS_MIN = 2;
-export const HOME_CURATOR_COVERS = 5;
+export const HOME_CURATOR_COVERS = 3;
 export const HOME_CURATOR_RECENT = 3;
-export type HomeCuratorCard = { handle: string; displayName: string; gameCount: number; postCount: number; covers: Cover[]; recent: string[] };
+export type HomeCuratorCard = { handle: string; displayName: string; gameCount: number; postCount: number; avatarUrl: string | null; instagramUrl: string | null; covers: Cover[]; recent: string[] };
 export type HomeCurators = { cards: HomeCuratorCard[] };
 
 export async function getHomeCurators(): Promise<HomeCurators | null> {
-  const { data: curators, error: cErr } = await supabase.from('curators').select('id, handle, display_name, consent_status, show_on_home').eq('consent_status', CONSENT_GRANTED).eq('show_on_home', true);
+  const { data: curators, error: cErr } = await supabase.from('curators').select('id, handle, display_name, avatar_url, instagram_url, consent_status, show_on_home').eq('consent_status', CONSENT_GRANTED).eq('show_on_home', true);
   if (cErr || !curators?.length) return null;
   const shown = curators.filter(showsOnHome);
   if (!shown.length) return null;
@@ -121,6 +121,8 @@ export async function getHomeCurators(): Promise<HomeCurators | null> {
     cards.push({
       handle: c.handle as string,
       displayName: c.display_name as string,
+      avatarUrl: (c.avatar_url as string | null) ?? null,
+      instagramUrl: (c.instagram_url as string | null) ?? null,
       gameCount: distinct.length,
       postCount: mine.length,
       covers: distinct.slice(0, HOME_CURATOR_COVERS).map((g) => ({ vertical: g.cover_vertical_url, appid: g.steam_appid, wide: g.card_image_url || g.cover_image_url })),

@@ -76,16 +76,6 @@
   html body .mn-avatars { display: none; }
   html body .mn-vid-game { font-size: 14px; }
   html body .mn-play { width: 40px; height: 40px; }
-  /* 큐레이터: 알약 칩 한 줄 (아바타 40px + 이름 14/700 + 게임 N개 12) */
-  html body .mn-hs-row > li.mn-curator-item { flex: 0 0 auto; }
-  html body .mn-hs-row:has(.mn-curator-item) { gap: 8px; }
-  html body .mn-curator { flex-direction: row; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
-  html body .mn-fan, html body .mn-curator-recent, html body .mn-curator .mn-at { display: none; }
-  html body .mn-curator-av { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; font-size: 16px; font-weight: 800; color: var(--ink); background: var(--line); border-radius: 50%; }
-  html body .mn-curator-text { display: flex; flex-direction: column; gap: 2px; }
-  html body .mn-curator-name { font-size: 14px; font-weight: 700; white-space: nowrap; }
-  html body .mn-curator-count { font-size: 12px; white-space: nowrap; }
-
   /* ---------- 커뮤니티 인기 글 ---------- */
   html body .mn-posts { background: transparent; border: 0; border-radius: 0; }
   html body .mn-posts li + li { border-top: 0; }
