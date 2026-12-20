@@ -8,7 +8,7 @@ import SectionHead from '../../brand/SectionHead';
 import type { HomeLists, ListRow } from '../../../lib/homeMain';
 
 const COLUMNS: { key: keyof HomeLists; title: string; href?: string }[] = [
-  { key: 'popular', title: '인기 차트', href: '/find' },
+  { key: 'popular', title: '인기 차트', href: '/find?sort=pop' },
   { key: 'upcoming', title: '출시 예정', href: '/find?trend=soon' },
   { key: 'rising', title: '다시 뜨는 중', href: '/find?trend=back' },
 ];

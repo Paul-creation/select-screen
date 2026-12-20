@@ -80,8 +80,8 @@ export type BarrierKey = '낮음' | '보통' | '높음';
 export const BARRIERS: [BarrierKey, string][] = [['낮음', 'low'], ['보통', 'mid'], ['높음', 'high']];
 
 // 정렬 — 기본값은 요약 바 조건(누구랑·어떻게·뭐 할까)이 하나라도 있으면 잘 맞는 순, 없으면 뜨는 순
-export type SortKey = 'fit' | 'hot' | 'recent' | 'discount' | 'price';
-export const SORTS: [SortKey, string][] = [['fit', '잘 맞는 순'], ['hot', '뜨는 순'], ['recent', '최근 추가순'], ['discount', '할인 큰 순'], ['price', '낮은 가격순']];
+export type SortKey = 'fit' | 'hot' | 'pop' | 'recent' | 'discount' | 'price';
+export const SORTS: [SortKey, string][] = [['fit', '잘 맞는 순'], ['hot', '뜨는 순'], ['pop', '인기순'], ['recent', '최근 추가순'], ['discount', '할인 큰 순'], ['price', '낮은 가격순']];
 export type ViewKey = 'row' | 'card';
 
 export type GenreMode = 'all' | 'any'; // 장르를 여러 개 골랐을 때: all = 고른 장르를 모두 가진 게임, any = 하나라도 가진 게임
@@ -442,6 +442,7 @@ export function sortGames(list: AbGame[], q: AbQuery, ctx: AbCtx): AbGame[] {
     case 'discount': return [...list].sort((a, b) => (b.price_discount ?? 0) - (a.price_discount ?? 0) || byHeat(a, b));
     case 'price': return [...list].sort((a, b) => (priceNow(a) ?? Infinity) - (priceNow(b) ?? Infinity) || byHeat(a, b));
     case 'hot': return [...list].sort(byTrendScore);
+    case 'pop': return [...list].sort(byHeat);
     case 'fit': {
       const score = new Map(list.map((g) => [g.id, fitScore(g, q, ctx)]));
       return [...list].sort((a, b) => score.get(b.id)! - score.get(a.id)! || byHeat(a, b));
