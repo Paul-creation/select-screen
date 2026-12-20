@@ -14,7 +14,7 @@ import { CONSENT_GRANTED, isGranted, showsOnHome } from './curatorConsent';
 // 동의 전 계정은 DB(RLS)도 브라우저 키(anon)에게 숨긴다 → 관리자 미리보기만 서비스 키로 읽는다 (서버 전용, 관리자 확인을 마친 /c-preview에서만 includePending=true)
 const reader = (includePending: boolean) => (includePending ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!) : supabase);
 
-export type Curator = { id: string; handle: string; display_name: string; instagram_url: string; avatar_url: string | null; bio: string | null };
+export type Curator = { id: string; handle: string; display_name: string; instagram_url: string; avatar_url: string | null; bio: string | null; show_news?: boolean };
 export type CuratorPost = PostRow;
 
 // 게임을 소개한 계정 — 게시물 단위, posted_at 최신순
@@ -36,6 +36,9 @@ export async function getCurator(handle: string, includePending = false): Promis
     const base = reader(includePending).from('curators').select(cols).eq('handle', handle);
     return (includePending ? base : base.eq('consent_status', CONSENT_GRANTED)).maybeSingle();
   };
+  // show_news(뉴스 탭 공개 스위치)는 칸이 아직 없는 DB면 꺼진 것으로 본다
+  const withNews = await q('id, handle, display_name, instagram_url, avatar_url, bio, consent_status, show_news');
+  if (!withNews.error) return withNews.data as unknown as Curator | null;
   const first = await q('id, handle, display_name, instagram_url, avatar_url, bio, consent_status');
   if (!first.error) return first.data as unknown as Curator | null;
   const second = await q('id, handle, display_name, instagram_url, avatar_url, consent_status');
@@ -61,7 +64,8 @@ export async function getCuratorPosts(curatorId: string, includePending = false)
 export const getCuratorProfile = cache(async (handle: string, includePending = false) => {
   const curator = await getCurator(handle, includePending);
   if (!curator) return null;
-  const posts = await getCuratorPosts(curator.id, includePending);
+  // 뉴스(game_id 없는 게시물)는 show_news가 켜진 계정만 — 꺼져 있으면 아예 읽은 게시물에서 뺀다
+  const posts = (await getCuratorPosts(curator.id, includePending)).filter((p) => p.game_id || curator.show_news === true);
   const ids = [...new Set(posts.map((p) => p.game_id).filter((id): id is string => !!id))];
   const cards = await getCardGames(ids).catch(() => []);
   // 목록 공통 칸(INDEX_FIELDS)에는 세로 포스터 주소가 없어(모든 목록 응답이 커짐) 이 페이지 게임만 따로 읽어 붙인다 — 저장된 값이면 404 요청 없이 바로 그림. 못 읽으면 표준 주소로
