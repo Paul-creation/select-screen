@@ -39,7 +39,13 @@ export function parseAiJson(text: string | null | undefined): unknown {
   return null;
 }
 
-// 검증 — 정확히 3개, 전부 후보 안, 중복 없음, 이유가 비어 있지 않고 40자 이내. 하나라도 틀리면 null
+// 이유가 40자를 넘으면 검증 실패로 보지 않고 40자에서 자르고 "…"를 붙인다 (붙인 "…"까지 41자)
+export function trimReason(r: string): string {
+  const chars = [...r];
+  return chars.length > REASON_MAX ? `${chars.slice(0, REASON_MAX).join('')}…` : r;
+}
+
+// 검증 — 정확히 3개, 전부 후보 안, 중복 없음, 이유가 비어 있지 않음 (40자 초과는 잘라서 통과). 하나라도 틀리면 null
 export function validatePicks(parsed: unknown, candidateIds: ReadonlySet<string>, count = PICK_COUNT): Pick[] | null {
   const picks = (parsed as { picks?: unknown } | null)?.picks;
   if (!Array.isArray(picks) || picks.length !== count) return null;
@@ -51,9 +57,9 @@ export function validatePicks(parsed: unknown, candidateIds: ReadonlySet<string>
     if (typeof id !== 'string' || !candidateIds.has(id) || seen.has(id)) return null;
     if (typeof reason !== 'string') return null;
     const r = reason.trim().replace(/\s+/g, ' ');
-    if (!r || [...r].length > REASON_MAX) return null;
+    if (!r) return null;
     seen.add(id);
-    out.push({ id, reason: r });
+    out.push({ id, reason: trimReason(r) });
   }
   return out;
 }
@@ -79,27 +85,35 @@ export function fallbackPicks<T extends FactGame & { id: string }>(ranked: T[], 
 
 export const AI_TIMEOUT_MS = 8000;
 
-// AI 호출 → 검증 → 실패하면 점수 상위 count개 + 대체 문구. 다시 묻지 않는다. 타임아웃·예외·빈 응답·검증 실패는 모두 fallback
-// callAi: 응답 글자를 돌려주는 함수(테스트에서는 mock). 넘긴 signal이 abort되면 그만두어야 한다
+// fallback이 된 이유 — ai_pick_log.fallback_reason에 그대로 저장한다
+export type FallbackWhy = 'no_key' | 'daily_cap' | 'timeout' | 'no_text' | 'truncated' | 'few' | 'parse' | 'validate' | 'error' | `api_${string}`;
+// callAi가 글자 대신 실패 이유를 돌려줄 때
+export type AiFail = { fail: FallbackWhy };
+
+// AI 호출 → 검증 → 실패하면 점수 상위 count개 + 대체 문구. 다시 묻지 않는다. 타임아웃·예외·빈 응답·검증 실패는 모두 fallback (이유는 why)
+// callAi: 응답 글자(또는 { fail: 이유 })를 돌려주는 함수(테스트에서는 mock). 넘긴 signal이 abort되면 그만두어야 한다
 export async function choosePicks<T extends FactGame & { id: string }>(
-  callAi: (signal: AbortSignal, count: number) => Promise<string | null>,
+  callAi: (signal: AbortSignal, count: number) => Promise<string | AiFail | null>,
   candidates: T[], // 점수 순 후보 (AI에게 준 것과 같은 목록)
   n: number | null,
   timeoutMs = AI_TIMEOUT_MS,
   count = PICK_COUNT, // 고를 개수
-): Promise<{ picks: Pick[]; fallback: boolean; why?: 'few' | 'empty' | 'invalid' | 'error' }> {
-  const fallback = (why: 'few' | 'empty' | 'invalid' | 'error') => ({ picks: fallbackPicks(candidates, n, count), fallback: true as const, why });
+): Promise<{ picks: Pick[]; fallback: boolean; why?: FallbackWhy }> {
+  const fallback = (why: FallbackWhy) => ({ picks: fallbackPicks(candidates, n, count), fallback: true as const, why });
   if (candidates.length < count) return fallback('few'); // 개수를 못 채우면 AI를 부르지 않는다
   const ctrl = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const text = await Promise.race([
+    const res = await Promise.race([
       callAi(ctrl.signal, count),
-      new Promise<null>((resolve) => { timer = setTimeout(() => { ctrl.abort(); resolve(null); }, timeoutMs); }),
+      new Promise<AiFail>((resolve) => { timer = setTimeout(() => { ctrl.abort(); resolve({ fail: 'timeout' }); }, timeoutMs); }),
     ]);
-    if (!text) return fallback('empty'); // 타임아웃·호출 실패·빈 응답
-    const picks = validatePicks(parseAiJson(text), new Set(candidates.map((c) => c.id)), count);
-    return picks ? { picks, fallback: false } : fallback('invalid');
+    if (!res) return fallback('no_text'); // 빈 응답
+    if (typeof res !== 'string') return fallback(res.fail);
+    const parsed = parseAiJson(res);
+    if (parsed == null) return fallback('parse');
+    const picks = validatePicks(parsed, new Set(candidates.map((c) => c.id)), count);
+    return picks ? { picks, fallback: false } : fallback('validate');
   } catch {
     return fallback('error');
   } finally {

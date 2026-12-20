@@ -13,7 +13,7 @@ import { pickCacheKey, CACHE_HOURS } from '../../lib/aiPick/cacheKey';
 import { filterByInput, inputToQuery, rankCandidates } from '../../lib/aiPick/candidates';
 import { gameLine, systemPrompt, userPrompt } from '../../lib/aiPick/prompt';
 import { BATCH, loadGames, poolIds } from '../../lib/aiPick/loadCandidates';
-import { AI_TIMEOUT_MS, PICK_COUNT, WINDOW, choosePicks, pickWindow } from '../../lib/aiPick/validate';
+import { AI_TIMEOUT_MS, PICK_COUNT, WINDOW, choosePicks, pickWindow, type AiFail } from '../../lib/aiPick/validate';
 import { resolveStaffPick, withStaffFirst, type StaffPickRow } from '../../lib/aiPick/staffPick';
 
 // "알아서 골라줘" — DB가 후보를 거르고(/find와 같은 판정·점수), AI(Haiku)는 그중 3개를 골라 이유만 쓴다. 검증에 실패하면 점수 상위 3개 + 기본 문구(fallback)
@@ -22,7 +22,7 @@ import { resolveStaffPick, withStaffFirst, type StaffPickRow } from '../../lib/a
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
-const MODEL = 'claude-haiku-5-5'; // 생각(thinking)은 끈다 — 켜 두면 max_tokens 400을 생각에 다 써서 답이 비는 일이 있다
+const MODEL = 'claude-haiku-5-5'; // 생각(thinking)은 끈다 — 켜 두면 max_tokens를 생각에 다 써서 답이 비는 일이 있다
 const LIMIT_ANON = 10; // 시간당
 const LIMIT_USER = 30;
 const LIMIT_MESSAGE = '잠깐 쉬었다가 다시 눌러주세요';
@@ -50,12 +50,13 @@ export async function POST(req: NextRequest) {
 
   // 응답을 보낸 뒤에 저장하는 것(로그·캐시·횟수 기록)은 after()로 — 응답 시간에 넣지 않는다. 로그 id는 미리 만들어 응답에 싣는다
   const logId = randomUUID();
-  const saveLog = (p: { candidates: number; ids: string[]; fallback: boolean; cached: boolean; widened: boolean; staffPickId: string | undefined }) => after(async () => {
+  const saveLog = (p: { candidates: number; ids: string[]; fallback: boolean; fallbackReason?: string | null; cached: boolean; widened: boolean; staffPickId: string | undefined }) => after(async () => {
     const { error } = await db.from('ai_pick_log').insert({
       id: logId, n: input.n, how: input.how, genres: input.g, mood: input.mood, exclude_count: input.excludeIds.length,
       candidate_count: p.candidates, picked_ids: p.ids, fallback: p.fallback, cached: p.cached, widened: p.widened,
       logged_in: !!userId, took_ms: Date.now() - started,
       ...(p.staffPickId ? { staff_pick_id: p.staffPickId } : {}), // 칸이 아직 없어도(마이그레이션 전) 나머지 로그는 남게
+      ...(p.fallbackReason ? { fallback_reason: p.fallbackReason } : {}), // fallback일 때만 (캐시에서 나간 fallback 응답은 원래 이유를 모름)
     });
     if (error) console.error('알아서 골라줘 로그 저장 실패:', error.message);
   });
@@ -144,27 +145,30 @@ export async function POST(req: NextRequest) {
 
   // 4) AI — 후보 중 3개(운영진 추천이 있으면 2개) 고르기. 8초 안에 못 받거나 검증에 실패하면 fallback
   const lines = candidates.map((g) => gameLine(g, displayTags(tree, g, 6), gameName(g)));
-  let overCap = false;
-  const callAi = async (signal: AbortSignal, count: number) => {
-    if (!process.env.ANTHROPIC_API_KEY) return null;
+  const callAi = async (signal: AbortSignal, count: number): Promise<string | AiFail | null> => {
+    if (!process.env.ANTHROPIC_API_KEY) return { fail: 'no_key' };
     // 사이트 전체 하루 상한(aiGuard, 1000회) — 넘으면 AI를 부르지 않고 fallback. 캐시에서 나간 응답은 여기까지 오지 않아 세지 않는다
-    if (!(await capP)) { overCap = true; return null; }
+    if (!(await capP)) return { fail: 'daily_cap' };
     after(() => recordAiCall(req.headers, 'pick'));
     try {
       const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 0 });
       const msg = await client.messages.create(
-        { model: MODEL, max_tokens: 400, thinking: { type: 'disabled' }, system: systemPrompt(count), messages: [{ role: 'user', content: userPrompt(input, lines) }] },
+        { model: MODEL, max_tokens: 600, thinking: { type: 'disabled' }, system: systemPrompt(count), messages: [{ role: 'user', content: userPrompt(input, lines) }] },
         { signal, timeout: AI_TIMEOUT_MS },
       );
+      if (msg.stop_reason === 'max_tokens') return { fail: 'truncated' }; // 답이 잘려 JSON이 닫히지 않는다
       const block = msg.content.find((b) => b.type === 'text');
-      return block && 'text' in block ? block.text : null;
+      return block && 'text' in block && block.text ? block.text : { fail: 'no_text' };
     } catch (e) {
-      console.error('알아서 골라줘 AI 호출 실패:', (e as { status?: number })?.status ?? (e as Error)?.name); // 키가 들어갈 수 있는 메시지는 남기지 않는다
-      return null;
+      const status = (e as { status?: number })?.status;
+      const name = (e as Error)?.name;
+      console.error('알아서 골라줘 AI 호출 실패:', status ?? name); // 키가 들어갈 수 있는 메시지는 남기지 않는다
+      if (status) return { fail: `api_${status}` };
+      return { fail: name === 'APIConnectionTimeoutError' || name === 'APIUserAbortError' ? 'timeout' : 'api_unknown' };
     }
   };
   const chosen = await choosePicks(callAi, candidates, input.n, AI_TIMEOUT_MS, aiCount);
-  if (chosen.fallback) console.warn('알아서 골라줘 fallback:', overCap ? 'daily-cap' : chosen.why); // 이유 종류만 남긴다 (응답 내용·프롬프트는 남기지 않음)
+  if (chosen.fallback) console.warn('알아서 골라줘 fallback:', chosen.why); // 이유 종류만 남긴다 (응답 내용·프롬프트는 남기지 않음)
 
   // 5) 응답 — 가격·이미지·✓ 조건은 DB 값에서
   const q = inputToQuery(input);
@@ -181,7 +185,7 @@ export async function POST(req: NextRequest) {
   });
   const payload: Payload = { picks, fallback: chosen.fallback, ownedExcluded: !!owned, widened: win.widened };
 
-  saveLog({ candidates: candidates.length, ids: picks.map((p) => p.id), fallback: chosen.fallback, cached: false, widened: win.widened, staffPickId: staff?.row.id });
+  saveLog({ candidates: candidates.length, ids: picks.map((p) => p.id), fallback: chosen.fallback, fallbackReason: chosen.why ?? null, cached: false, widened: win.widened, staffPickId: staff?.row.id });
   if (picks.length && !chosen.fallback) { // 대체 결과(fallback)는 캐시하지 않는다 — 다음 요청이 다시 AI를 시도하게
     after(async () => {
       const { error } = await db.from('ai_pick_cache').upsert({ key, result: payload, expires_at: new Date(Date.now() + CACHE_HOURS * 3600 * 1000).toISOString() });

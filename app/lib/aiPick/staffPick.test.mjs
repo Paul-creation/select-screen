@@ -175,7 +175,7 @@ test('추천이 없으면 AI가 3개', async () => {
 
 test('추천이 있는데 AI가 3개를 답하면 fallback', async () => {
   const r = await choosePicks(async () => aiJson('g1', 'g2', 'g3'), C, 4, 1000, 2);
-  assert.equal(r.why, 'invalid');
+  assert.equal(r.why, 'validate');
 });
 
 test('fallback: 추천은 1번 그대로, 나머지 2개는 점수 상위', async () => {

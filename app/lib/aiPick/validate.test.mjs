@@ -1,7 +1,7 @@
 // 실행: npm test (AI 호출은 mock)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validatePicks, parseAiJson, fallbackPicks, fallbackReason, pickWindow, choosePicks, REASON_MAX } from './validate.ts';
+import { validatePicks, parseAiJson, fallbackPicks, fallbackReason, pickWindow, choosePicks, trimReason, REASON_MAX } from './validate.ts';
 
 const mk = (i, extra = {}) => ({ id: `g${i}`, max_players: 4, has_online_coop: true, ...extra });
 const C = Array.from({ length: 40 }, (_, i) => mk(i));
@@ -21,13 +21,26 @@ test('검증 실패: 개수가 3개가 아님', () => {
   assert.equal(validatePicks({}, ids), null);
   assert.equal(validatePicks(null, ids), null);
 });
-test('검증 실패: 이유가 비었거나 40자 초과·문자열이 아님', () => {
-  const long = '가'.repeat(REASON_MAX + 1);
-  assert.equal(validatePicks({ picks: [{ id: 'g1', reason: long }, { id: 'g2', reason: 'a' }, { id: 'g3', reason: 'b' }] }, ids), null);
+test('검증 실패: 이유가 비었거나 문자열이 아님', () => {
   assert.equal(validatePicks({ picks: [{ id: 'g1', reason: ' ' }, { id: 'g2', reason: 'a' }, { id: 'g3', reason: 'b' }] }, ids), null);
   assert.equal(validatePicks({ picks: [{ id: 'g1', reason: 5 }, { id: 'g2', reason: 'a' }, { id: 'g3', reason: 'b' }] }, ids), null);
   const exact = '가'.repeat(REASON_MAX);
+  assert.equal(validatePicks({ picks: [{ id: 'g1', reason: exact }, { id: 'g2', reason: 'a' }, { id: 'g3', reason: 'b' }] }, ids)[0].reason, exact);
   assert.ok(validatePicks({ picks: [{ id: 'g1', reason: exact }, { id: 'g2', reason: 'a' }, { id: 'g3', reason: 'b' }] }, ids));
+});
+
+test('이유 자르기: 40자 이하는 그대로, 초과는 40자에서 자르고 …를 붙여 통과', () => {
+  const mkp = (reason) => ({ picks: [{ id: 'g1', reason }, { id: 'g2', reason: 'a' }, { id: 'g3', reason: 'b' }] });
+  const long = '가'.repeat(REASON_MAX + 5);
+  const r = validatePicks(mkp(long), ids);
+  assert.ok(r);
+  assert.equal(r[0].reason, '가'.repeat(REASON_MAX) + '…');
+  assert.equal([...r[0].reason].length, REASON_MAX + 1);
+  assert.equal(trimReason('가'.repeat(REASON_MAX)), '가'.repeat(REASON_MAX));
+  assert.equal(trimReason('짧아요'), '짧아요');
+  const emoji = '😀'.repeat(REASON_MAX + 1); // 글자(코드포인트) 기준으로 자르고 서로게이트를 쪼개지 않는다
+  assert.equal(trimReason(emoji), '😀'.repeat(REASON_MAX) + '…');
+  assert.equal(validatePicks(mkp('  앞뒤   공백  '), ids)[0].reason, '앞뒤 공백');
 });
 
 test('JSON 꺼내기: 코드 블록·앞뒤 설명·문자열 속 괄호', () => {
@@ -100,4 +113,34 @@ test('choosePicks: 후보가 3개 미만이면 AI를 부르지 않는다', async
   assert.equal(called, false);
   assert.equal(r.fallback, true);
   assert.equal(r.picks.length, 2);
+});
+
+test('choosePicks: 이유 코드 — few·timeout·no_text·parse·validate·error', async () => {
+  const why = async (f, cands = C.slice(0, 30), timeout = 500) => (await choosePicks(f, cands, 4, timeout)).why;
+  assert.equal(await why(async () => '{}', C.slice(0, 2)), 'few');
+  assert.equal(await why(() => new Promise(() => {}), C.slice(0, 30), 20), 'timeout');
+  assert.equal(await why(async () => null), 'no_text');
+  assert.equal(await why(async () => ''), 'no_text');
+  assert.equal(await why(async () => '죄송해요'), 'parse');
+  assert.equal(await why(async () => '{"picks":[{"id":"g1","reason":'), 'parse');
+  assert.equal(await why(async () => JSON.stringify(ok('g1', 'g2', 'g99'))), 'validate');
+  assert.equal(await why(async () => JSON.stringify(ok('g1', 'g2'))), 'validate');
+  assert.equal(await why(async () => { throw new Error('boom'); }), 'error');
+});
+
+test('choosePicks: callAi가 돌려준 이유(no_key·daily_cap·truncated·api_<상태코드>)를 그대로 낸다', async () => {
+  for (const fail of ['no_key', 'daily_cap', 'truncated', 'api_429', 'api_529', 'api_unknown']) {
+    const r = await choosePicks(async () => ({ fail }), C.slice(0, 30), 4);
+    assert.equal(r.fallback, true);
+    assert.equal(r.why, fail);
+    assert.deepEqual(r.picks.map((p) => p.id), ['g0', 'g1', 'g2']);
+  }
+});
+
+test('choosePicks: 성공하면 why가 없다, 긴 이유는 잘려서 통과(fallback 아님)', async () => {
+  const long = '가'.repeat(60);
+  const r = await choosePicks(async () => JSON.stringify({ picks: ['g5', 'g2', 'g9'].map((id) => ({ id, reason: long })) }), C.slice(0, 30), 4);
+  assert.equal(r.fallback, false);
+  assert.equal(r.why, undefined);
+  assert.equal(r.picks[0].reason, '가'.repeat(REASON_MAX) + '…');
 });
