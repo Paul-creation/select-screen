@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-12-23 (main 2505832)
+기준: 2026-12-23 (main c9c54b9)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 12/23: feat/winter-more-games — /winter-sale 게임 16→25개(9개 추가, Frog Sqwad·KLETKA는 bulk-import로 DB 추가), 카테고리 "같이 지르는 공포" 신설(R.E.P.O. 이동), 휴대폰 탭 가로 스크롤. build·test 713개 통과
 - 12/23: feat/winter-home — 겨울 테마를 메인 전체·/winter-sale 배경으로 확대(밤 풍경·눈 마을은 public/winter/night·town.svg 정적 파일, 세일 기간만, 푸터는 두 페이지에서 눈밭 색). 히어로 창틀 트레일러(hls 시작 화질·창 크기 상한), 오늘 몇 명이야?(현재가×인원 합계), 오늘 밤은 어떤 판?(Situations 복귀, 우정 파괴 대전·만 원으로 끝 추가, TOUR_HIDDEN 비움), 순위 칸 4개(1등 큰 이미지), 스트리머 큰1+작은4, 맨 아래 아직도 못 정했어?. 섹션 간격 64px. "많이 하는 게임"·/find "많이 하는 순"(sort=pop)은 lib/playerRank 한 함수(접속자순, 0명·리뷰 50 미만은 맨 뒤). 시안 docs/design/WinterMain2·WinterSale2.dc.html. 머지됨(+ 검색창 눈 폭·남색 토큰·가격 줄 정렬 수정). build·test 713개 통과
 - 12/23: feat/winter-sale — 스팀 겨울 세일 기획전(기간 ~2027-01-05 03:00 KST, 종료 시각은 app/lib/winterSale.ts 한 곳, 서버+브라우저 이중 확인). /winter-sale(revalidate 3600, 16개·카테고리 탭·카드 호버 서리·한 방문 1회 녹는 전환·종료 후 "끝났어요"), 메인 방문자 히어로 트레일러 차례 재생(767px 이하·데이터 절약·동작 줄이기는 정지 이미지, hlsPlay.ts로 SteamVideo와 hls 재생 공유)·로그인 사용자 세일 한 줄·배너(WinterBanner)·3단 리스트 "출시 예정"→"겨울 세일 게임". 게임 3개(WASD·Mimic Party·Winter Burrow) bulk-import --curator --apply로 추가+트레일러 채움(data/meta/winter-sale.json). 릴스 링크는 인스타 주소가 코드에 없어 뺌. 시안 docs/design/WinterMain·WinterSale.dc.html. build·test 703개 통과
 - 12/23: feat/curator-magazine — 큐레이터 매거진형 레이아웃(curators.layout='magazine'일 때만, 'archive'는 그대로). 프로필 패널 아래 커버 스토리·출시 캘린더(가로 타임라인, D-day는 브라우저에서 오늘 기준 재계산, 시기만 발표된 게임)·섹션 칩·신작 발표/할인·무료/기록·소식/모음. 마이그레이션 20261223090000(layout, curator_posts.section·release_date·release_label, show_news·layout anon 컬럼 읽기 권한). 데이터 SQL은 사용자가 실행(gamecuration.kr). FindPoster 가로 이미지 hydration 전 오류 복구 수정. build·test 689개 통과
