@@ -5,29 +5,53 @@ import FindPoster from './FindPoster';
 import { badgesFor, type AbCtx, type AbQuery } from '../../lib/abSearch';
 import { getPriceInfo, PRICE_TYPE_LABEL } from '../../lib/price';
 import { playersText } from '../../lib/players';
-import { barrierLabel } from '../../lib/cardInfo';
 import { gameName } from '../../lib/gameName';
 import { isComingSoon, comingSoonLabel } from '../../lib/release';
+import { peopleTotal } from '../../lib/peopleTotal';
+import { ROLE_LABEL, type RoleKey, type Strip } from '../../lib/findRank';
+import { stripTitle } from '../../lib/findText';
+import { WINTER_GAMES } from '../../lib/winterSale';
 
-// /find 결과 카드 — 행(포스터 88×132 · 이름 · 정보 줄 · ✓ 이유 · 오른쪽 Steam 가격 + "+ 비교")과 카드 보기(3열 가로 캡슐)
-// 호버 브래킷은 평소엔 숨기고 호버·포커스 때만 카드 전체 네 모서리에 띄운다 (find.css .fd-brk) — 첫 카드 고정 없음
+// /find 결과 카드 — 시안: docs/design/FindWinter.dc.html. 이미지는 전부 가로 460:215
+//   main(1등, 큰 카드) · side(2·3등) · grid(4등부터, 데스크톱 3열·태블릿 2열·휴대폰 1열). 역할이 없는 정렬은 1등부터 전부 grid
+// 호버 브래킷(.fd-brk)은 평소엔 숨기고 호버·포커스 때만 카드 네 모서리에 띄운다. 세일 기간(night)에는 브래킷 대신 메인 카드와 같은 서리·눈이 덮이고 소개 한마디가 뜬다
 // 이름 링크가 카드 전체로 늘어난다(::after) — 버튼(+ 비교)은 그 위에 있어서 따로 눌린다
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 게임 칸은 목록(gameIndex)과 같은 느슨한 모양
 type Game = any;
 
-export type CardProps = { g: Game; i: number; q: AbQuery; ctx: AbCtx; picked: boolean; onCompare: (g: Game) => void };
+export type CardEnv = {
+  q: AbQuery;
+  ctx: AbCtx;
+  night: boolean;                    // 세일 기간 — 서리·눈 호버와 겨울 소개 문장
+  picked: string[];                  // 비교함에 담긴 id
+  onCompare: (g: Game) => void;
+  n: number | null;                  // 인원을 한 명수(2~5)로 골랐으면 그 수 — 1등에 "넷이 다 사면 …"
+};
+
+const WINTER_COMMENT = new Map(WINTER_GAMES.map((w) => [w.appid, w.comment]));
+// 소개 한마디 — 세일 기간에는 WINTER_GAMES에 있는 게임이면 그 한마디로, 그 밖엔 DB 소개(blurb)
+export const blurbFor = (g: Game, night: boolean): string | null => (night && g.steam_appid != null ? WINTER_COMMENT.get(String(g.steam_appid)) : undefined) ?? g.blurb ?? null;
+
+// 카드 위에 마우스를 올렸을 때 내리는 작은 눈 (WinterSaleView와 같은 값)
+const MINI = Array.from({ length: 12 }, (_, i) => ({
+  x: ((i * 61.8 + 6) % 100).toFixed(1) + '%', size: 3 + (i % 3) * 2, o: +(0.5 + (i % 3) * 0.15).toFixed(2),
+  rest: (i * 53) % 170, dur: 3 + (i % 4) * 0.8, delay: -(i * 0.7),
+}));
 
 function Brackets() {
   return <span className="fd-brk" aria-hidden="true"><i className="tl" /><i className="tr" /><i className="bl" /><i className="br" /></span>;
 }
 
+// 인원 · 평가 — "1~4인 · 평가 95%"
 function metaOf(g: Game) {
-  const barrier = barrierLabel(g);
-  return [playersText(g).replace('-', '~'), barrier ? `진입장벽 ${barrier}` : '', g.review_percent ? `${g.review_summary ? `${g.review_summary} ` : ''}${g.review_percent}%` : ''].filter(Boolean).join(' · ');
+  return [playersText(g).replace('-', '~'), g.review_percent ? `평가 ${g.review_percent}%` : ''].filter(Boolean).join(' · ');
 }
 
+// 이유 배지 — ✓ 최대 3개, ⚠ 최대 1개
+const WHY_OK = 3;
+const WHY_WARN = 1;
 function Why({ g, q, ctx, tour }: { g: Game; q: AbQuery; ctx: AbCtx; tour?: boolean }) {
-  const badges = badgesFor(g, q, ctx);
+  const badges = badgesFor(g, q, ctx, WHY_OK, WHY_WARN);
   if (!badges.length) return null;
   return (
     <ul className="fd-why" aria-label="이 게임이 조건에 맞는 이유" data-tour={tour ? 'evidence' : undefined}>
@@ -48,8 +72,9 @@ function Price({ g }: { g: Game }) {
         : PRICE_TYPE_LABEL[g.price_type] ? <span className="fd-price-now">{PRICE_TYPE_LABEL[g.price_type]}</span>
         : price ? (
           <>
-            {price.discount > 0 && <span className="fd-price-sale"><span className="mn-sale">-{price.discount}%</span><s>{price.formattedOriginal}</s></span>}
+            {price.discount > 0 && <span className="fd-price-sale"><span className="mn-sale">-{price.discount}%</span></span>}
             <span className="fd-price-now">{price.formattedFinal}</span>
+            {price.discount > 0 && <s className="fd-price-was">{price.formattedOriginal}</s>}
           </>
         ) : null}
     </>
@@ -64,52 +89,94 @@ function Compare({ g, picked, onCompare }: { g: Game; picked: boolean; onCompare
   );
 }
 
-export function FindRow({ g, i, q, ctx, picked, onCompare }: CardProps) {
-  const meta = metaOf(g);
+// 호버 서리·눈 덮개 — /winter-sale 카드와 같은 마크업(wt-ov·wt-gf·wt-gs·wt-say). 서리 무늬(#wt-frost)는 FindPage가 FrostDefs로 한 번 그린다
+function FrostOverlay({ text }: { text: string }) {
   return (
-    <li className="fd-hv fd-row">
+    <span className="wt-ov" aria-hidden="true">
+      <svg className="wt-gf wt-gf-a" viewBox="0 0 240 180" fill="none" stroke="var(--wt-ice-3)" strokeLinecap="round" aria-hidden="true"><use href="#wt-frost" /></svg>
+      <svg className="wt-gf wt-gf-b" viewBox="0 0 240 180" fill="none" stroke="var(--wt-ice-3)" strokeLinecap="round" aria-hidden="true"><g transform="translate(240 180) scale(-1 -1)"><use href="#wt-frost" /></g></svg>
+      {MINI.map((f, i) => (
+        <span key={i} className="wt-gs" style={{ left: f.x, width: f.size, height: f.size, opacity: f.o, transform: `translateY(${f.rest}px)`, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }} />
+      ))}
+      <span className="wt-say">{text}</span>
+    </span>
+  );
+}
+
+export type CardProps = {
+  g: Game;
+  rank: number;                       // 1부터
+  variant: 'main' | 'side' | 'grid';
+  env: CardEnv;
+  role?: RoleKey | null;
+  showRank?: boolean;                 // 이름 앞에 순위 숫자 (grid)
+  tour?: boolean;                     // 둘러보기 "왜 이 게임인지" 자리 — 첫 카드 하나에만
+  total?: boolean;                    // "넷이 다 사면 ₩…" 줄 — 1등에만
+  eager?: boolean;
+};
+
+export function FindGameCard({ g, rank, variant, env, role = null, showRank = false, tour = false, total = false, eager = false }: CardProps) {
+  const { q, ctx, night, picked, onCompare, n } = env;
+  const blurb = blurbFor(g, night);
+  const meta = metaOf(g);
+  const price = getPriceInfo(g);
+  const all = total && n != null ? peopleTotal(g, price?.final, n) : null;
+  return (
+    <li className={`fd-hv fd-gc fd-gc-${variant}`}>
       <Brackets />
-      <span className="fd-poster" aria-hidden="true">
-        <FindPoster game={g} variant="vertical" eager={i < 4} />
+      {role && <span className="fd-role">{ROLE_LABEL[role]}</span>}
+      <span className="fd-gc-img" aria-hidden="true">
+        <FindPoster game={g} variant="wide" eager={eager} />
+        {night && blurb && <FrostOverlay text={blurb} />}
       </span>
       <div className="fd-body">
-        <GameLink href={`/games/${g.id}`} className="fd-name">{gameName(g)}</GameLink>
-        {g.blurb && <p className="fd-blurb">{g.blurb}</p>}
-        {meta && <span className="fd-meta">{meta}</span>}
-        <Why g={g} q={q} ctx={ctx} tour={i === 0} />
-      </div>
-      <div className="fd-side">
-        <div className="fd-price">
-          <span className="fd-price-label">Steam 가격</span>
-          <Price g={g} />
+        <div className="fd-namerow">
+          {showRank && <b className="fd-rank" aria-label={`${rank}위`}>{rank}</b>}
+          <GameLink href={`/games/${g.id}`} className="fd-name">{gameName(g)}</GameLink>
+          {meta && <span className="fd-meta">{meta}</span>}
         </div>
-        <Compare g={g} picked={picked} onCompare={onCompare} />
+        {blurb && <p className={night ? 'fd-tc' : 'fd-blurb'}>{blurb}</p>}
+        <Why g={g} q={q} ctx={ctx} tour={tour} />
+        <div className="fd-foot">
+          <span className="fd-price-line">
+            <Price g={g} />
+            {all && <span className="fd-all">{all.word} 다 사면 ₩{all.total.toLocaleString('ko-KR')}</span>}
+          </span>
+          <Compare g={g} picked={picked.includes(g.id)} onCompare={onCompare} />
+        </div>
       </div>
     </li>
   );
 }
 
-export function FindCard({ g, i, q, ctx, picked, onCompare }: CardProps) {
-  const meta = metaOf(g);
+// 1~3등 — 데스크톱은 왼쪽 큰 카드 1개 + 오른쪽 2개, 휴대폰은 세로로 쌓기
+export function FindHero({ games, roles, env }: { games: Game[]; roles: (RoleKey | null)[]; env: CardEnv }) {
   return (
-    <li className="fd-hv fd-card">
-      <Brackets />
-      <span className="fd-card-img" aria-hidden="true">
-        <FindPoster game={g} variant="wide" eager={i < 6} />
-      </span>
-      <div className="fd-body">
-        <GameLink href={`/games/${g.id}`} className="fd-name">{gameName(g)}</GameLink>
-        {g.blurb && <p className="fd-blurb">{g.blurb}</p>}
-        {meta && <span className="fd-meta">{meta}</span>}
-        <Why g={g} q={q} ctx={ctx} tour={i === 0} />
-        <div className="fd-card-foot">
-          <div className="fd-card-price">
-            <span className="fd-price-label">Steam 가격</span>
-            <Price g={g} />
-          </div>
-          <Compare g={g} picked={picked} onCompare={onCompare} />
-        </div>
+    <ul className="fd-hero" aria-label="먼저 볼 게임">
+      {games.map((g, i) => (
+        <FindGameCard key={g.id} g={g} rank={i + 1} variant={i === 0 ? 'main' : 'side'} env={env} role={roles[i] ?? null} tour={i === 0} total={i === 0} eager />
+      ))}
+    </ul>
+  );
+}
+
+// 결과 중간 줄 — "넷이 다 사도 3만 원 안 넘는 게임". 겨울 세일 게임 링크는 세일 기간에만
+export function FindStrip({ strip, night }: { strip: Strip; night: boolean }) {
+  return (
+    <li className="fd-strip">
+      <div className="fd-strip-head">
+        <h2 className="fd-strip-title">{stripTitle(strip.word, strip.max)}</h2>
+        {night && <a className="fd-strip-link" href="/winter-sale">겨울 세일 게임 보기 →</a>}
       </div>
+      <ul className="fd-strip-list">
+        {strip.games.map(({ game, total }) => (
+          <li key={game.id} className="fd-hv fd-strip-item">
+            <span className="fd-strip-img" aria-hidden="true"><FindPoster game={game} variant="wide" /></span>
+            <GameLink href={`/games/${game.id}`} className="fd-strip-name">{gameName(game)}</GameLink>
+            <span className="fd-strip-price">{strip.word} <b>₩{total.toLocaleString('ko-KR')}</b></span>
+          </li>
+        ))}
+      </ul>
     </li>
   );
 }

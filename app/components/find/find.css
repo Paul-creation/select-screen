@@ -1,19 +1,9 @@
-/* 통합 /find — 시안 FindUnified1·2(select-screen-mockups) 값. 색은 brand-tokens.css 토큰(#F4F1EA --ink · #141311 --bg-top · #1E1D1A --surface · #2E2C28 --line · #3A3833 --line-strong · #C9C4B8 --ink-nav · #A9A498 --ink-muted · #7AA6FF --brand-ink · #3D7BFF --brand) */
+/* 통합 /find — 시안 docs/design/FindWinter.dc.html (카드·격자·역할·묶음), 필터·구간 슬라이더는 FindUnified1·2 값. 색은 brand-tokens.css 토큰(#F4F1EA --ink · #141311 --bg-top · #1E1D1A --surface · #2E2C28 --line · #3A3833 --line-strong · #C9C4B8 --ink-nav · #A9A498 --ink-muted · #7AA6FF --brand-ink · #3D7BFF --brand) */
 /* 선택된 상태는 전부 크림 채움(--ink 배경 + --bg-top 글자). 파란색은 호버 브래킷·"다시 찾기"·✓ 이유에만 */
 
 .fd .ab { max-width: none; margin: var(--sp-3) 0 0; }
-.fd-layout { display: flex; gap: 40px; margin-top: 36px; align-items: flex-start; }
 
-/* ---------- 왼쪽 "더 좁히기" (폭 260px, 칸 안에서만 스크롤) ---------- */
-/* 필터를 펼치거나 접어도 오른쪽 결과 칸(.fd-main)의 폭·배열은 그대로 — 왼쪽은 폭이 고정된 칸이고 길이만 달라진다 */
-.fd-aside { flex: 0 0 260px; width: 260px; min-width: 0; align-self: flex-start; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; padding-right: 14px; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
-.fd-aside:hover { scrollbar-color: var(--ink-muted) transparent; } /* 스크롤바는 평소 #3A3833, 칸에 마우스를 올렸을 때만 진하게 */
-.fd-aside::-webkit-scrollbar { width: 6px; }
-.fd-aside::-webkit-scrollbar-track { background: transparent; }
-.fd-aside::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
-.fd-aside:hover::-webkit-scrollbar-thumb { background: var(--ink-muted); }
-.fd-aside-head { display: flex; justify-content: space-between; align-items: baseline; }
-.fd-aside-title { font-size: 13px; font-weight: 900; letter-spacing: 0.1em; color: var(--ink-nav); }
+/* ---------- 필터 (결과 위 가로 칩 + 펼치면 아래로) ---------- */
 .fd-clear { padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink-muted); text-decoration: underline; background: none; border: 0; cursor: pointer; }
 .fd-clear:hover { color: var(--ink); }
 
@@ -25,9 +15,6 @@
 .fd-chip:disabled { cursor: default; opacity: 1; color: var(--ink-muted); }
 .fd-chip-n { margin-left: 6px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.fd-more-btn { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 12px 14px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
-.fd-more-btn span { color: var(--ink-muted); }
-.fd-hint { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink-muted); }
 
 .fd-sec { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
 .fd-sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; padding: 0; font: inherit; color: var(--ink); text-align: left; background: none; border: 0; cursor: pointer; }
@@ -82,27 +69,36 @@
 .fd-acc-head .fd-sec-meta { margin-left: auto; }
 .fd-acc-head .is-on { font-weight: 700; color: var(--ink); }
 
-/* ---------- 오른쪽 결과 ---------- */
-.fd-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
-.fd-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.fd-eyebrow { margin: 0; font-size: 13px; font-weight: 900; letter-spacing: 0.1em; color: var(--ink-nav); }
-.fd-title { margin: 6px 0 0; font-size: 26px; font-weight: 900; line-height: 1.25; color: var(--ink); }
-.fd-title strong { font-weight: 900; font-variant-numeric: tabular-nums; }
+/* ---------- 제목 · 검색창 ---------- */
+.fd { display: flex; flex-direction: column; gap: 24px; }
+.fd-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-top: 12px; }
+.fd-top-text { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.fd-h1 { margin: 0; font-size: clamp(28px, 4vw, 52px); line-height: 1.12; font-weight: 900; letter-spacing: -0.035em; color: var(--ink); word-break: keep-all; }
+.fd-lead { margin: 0; font-size: 18px; font-weight: 500; line-height: 1.5; color: var(--ink-nav); }
+.fd-search { position: relative; }
+.fd .fd-search .ab { margin: 0; }
+
+/* ---------- 필터 줄 ---------- */
+.fd-filters { display: flex; flex-direction: column; gap: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+.fd-fbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.fd-chips-row .fd-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; font-size: 14px; }
+.fd-fbar .fd-seg button { white-space: nowrap; min-height: 44px; padding: 0 14px; font-size: 15px; font-weight: 800; }
+/* 필터 더 보기 — 지금 있는 필터가 전부 칩 아래에 펼쳐진다 (칸 나눔: 폭 300px 단위 다단) */
+.fd-more { padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; column-width: 300px; column-gap: 40px; }
+.fd-more > .fd-sec { break-inside: avoid; margin-bottom: 24px; }
+.fd-more > .fd-sec:first-child { padding-top: 0; border-top: 0; }
+.fd-more > .fd-apply { display: block; break-inside: avoid; width: 100%; }
 
 /* 적용된 필터 칩 — 파란 테두리 없이 surface 배경 */
 .fd-applied { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.fd-applied-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 12px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; cursor: pointer; }
+.fd-applied-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 12px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; cursor: pointer; }
 .fd-applied-chip span { color: var(--ink-muted); }
 .fd-applied-chip:hover span { color: var(--ink); }
+.fd-toolbar-note { margin: 0; font-size: 12px; color: var(--ink-muted); }
+.fd-sub { margin: 0; font-size: 13px; color: var(--ink-muted); }
 
-.fd-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.fd-toolbar-note { margin-left: auto; font-size: 12px; color: var(--ink-muted); }
-.fd-relax { margin: 0; font-size: 14px; color: var(--ink-nav); }
-
-.fd-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
-.fd-grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-
-/* 호버 브래킷 — 평소엔 숨기고, 호버·포커스 때만 카드 전체 네 모서리에 0.15초. 첫 카드에 고정하지 않는다 */
+/* ---------- 카드 ---------- */
+/* 호버 브래킷 — 평소엔 숨기고, 호버·포커스 때만 카드 전체 네 모서리에 0.15초 */
 .fd-hv { position: relative; }
 .fd-brk { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transform: scale(1.01); transition: opacity .15s ease, transform .15s ease; }
 .fd-hv:hover > .fd-brk, .fd-hv:has(:focus-visible) > .fd-brk { opacity: 1; transform: scale(1); }
@@ -113,57 +109,121 @@
 .fd-brk .br { bottom: -7px; right: -7px; border-bottom-width: 3px; border-right-width: 3px; }
 @media (prefers-reduced-motion: reduce) { .fd-brk { transform: none; transition: opacity .15s ease; } }
 
-/* 카드 안 링크 — 이름 링크를 카드 전체로 늘린다 (버튼은 그 위) */
-.fd-name { font-size: 18px; font-weight: 900; line-height: 1.3; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
-.fd-name::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
-.fd-name:focus-visible { outline: none; }
-.fd-blurb { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-nav); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 게임 소개 한 줄 — 행 카드는 한 줄 말줄임 */
-.fd-card .fd-blurb { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } /* 카드 보기는 2줄까지 */
-.fd-meta { font-size: 13px; color: var(--ink-nav); }
-.fd-why { display: flex; gap: 6px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
-.fd-why li { padding: 5px 9px; font-size: 12px; font-weight: 700; color: var(--brand-ink); background: color-mix(in srgb, var(--brand) 14%, transparent); border-radius: 4px; }
-.fd-why li.is-warn { color: var(--ink-nav); background: var(--line); }
-.fd-price-label { font-size: 12px; color: var(--ink-nav); }
-.fd-price-now { font-family: var(--font-num); font-size: 22px; font-weight: 900; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
-.fd-price-sale { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-muted); }
-.fd-price-sale .mn-sale { padding: 2px 6px; font-size: 13px; font-weight: 900; border-radius: 3px; }
-.fd-cmp { position: relative; z-index: 3; flex: 0 0 auto; padding: 7px 11px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); background: transparent; border: 1px solid var(--line-strong); border-radius: 6px; cursor: pointer; white-space: nowrap; }
-.fd-cmp:hover { border-color: var(--ink-muted); }
-.fd-cmp[aria-pressed="true"] { color: var(--bg-top); background: var(--ink); border-color: var(--ink); }
-
-/* 행 카드 */
-.fd-row { display: flex; gap: 20px; align-items: center; padding: 14px 20px 14px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
-.fd-poster { position: relative; flex: 0 0 88px; width: 88px; height: 132px; background: var(--bg-top); border-radius: 4px; overflow: hidden; }
-.fd-poster .fp-img, .fd-card-img .fp-img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.fd-card-img .fp-img { border-radius: 7px 7px 0 0; }
+.fd-gc { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.fd-gc-img { display: block; position: relative; aspect-ratio: 460 / 215; background: var(--bg-top); border-radius: 9px 9px 0 0; overflow: hidden; }
+.fd-gc-img .fp-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .fp-bg, .fp-fg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .fp-bg { object-fit: cover; filter: blur(16px) brightness(.6); transform: scale(1.2); }
 .fp-fg { object-fit: contain; }
-.fd-row .fd-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.fd-row .fd-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.fd-role { position: absolute; top: -13px; left: 16px; z-index: 3; padding: 6px 12px; font-size: 14px; font-weight: 900; color: var(--bg-top); background: var(--ink); border-radius: 6px; }
+.fd-gc-main .fd-role { font-size: 16px; }
+.fd-body { display: flex; flex-direction: column; gap: 12px; flex: 1; padding: 16px; }
+.fd-gc-main .fd-body { padding: 20px 22px 22px; }
+.fd-namerow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.fd-rank { font-family: var(--font-num); font-size: 22px; font-weight: 900; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: var(--brand-ink); }
+.fd-name { flex: 1; min-width: 0; font-size: 18px; font-weight: 900; line-height: 1.3; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.fd-gc-main .fd-name { font-size: 26px; }
+.fd-name::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.fd-name:focus-visible { outline: none; }
+.fd-gc:has(.fd-name:focus-visible) { outline: 3px solid var(--brand-ink); outline-offset: 6px; border-radius: 4px; }
+.fd-meta { font-size: 14px; color: var(--ink-nav); }
+.fd-blurb { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 1.45; color: var(--ink-nav); }
+.fd-why { display: flex; gap: 6px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.fd-why li { padding: 5px 9px; font-size: 13px; font-weight: 700; color: var(--brand-ink); background: color-mix(in srgb, var(--brand) 14%, transparent); border-radius: 4px; }
+.fd-why li.is-warn { color: var(--ink-nav); background: var(--line); }
+.fd-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+.fd-price-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.fd-price-now { font-family: var(--font-num); font-size: 20px; font-weight: 900; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.fd-gc-main .fd-price-now { font-size: 28px; }
+.fd-price-sale .mn-sale { padding: 3px 7px; font-size: 15px; font-weight: 900; border-radius: 4px; }
+.fd-price-was { font-size: 13px; color: var(--ink-muted); }
+.fd-all { font-size: 15px; font-weight: 700; color: var(--brand-ink); }
+.fd-cmp { position: relative; z-index: 3; flex: 0 0 auto; min-height: 44px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: transparent; border: 1px solid var(--line-strong); border-radius: 6px; cursor: pointer; }
+.fd-cmp:hover { border-color: var(--ink-muted); }
+.fd-cmp[aria-pressed="true"] { color: var(--bg-top); background: var(--ink); border-color: var(--ink); }
 
-/* 카드 보기 — 3열 가로 캡슐. 브래킷이 바깥으로 나가야 해서 overflow: hidden 없이 이미지 위쪽 모서리만 둥글게 */
-.fd-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
-.fd-card-img { display: block; position: relative; aspect-ratio: 460 / 215; background: var(--bg-top); border-radius: 7px 7px 0 0; }
-.fd-card .fd-body { display: flex; flex-direction: column; gap: 8px; flex: 1; padding: 14px; }
-.fd-card-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: auto; padding-top: 6px; }
-.fd-card-price { display: flex; flex-direction: column; gap: 2px; }
+/* 1~3등 — 데스크톱: 왼쪽 큰 카드 + 오른쪽 2개 / 휴대폰: 세로로 */
+.fd-hero { align-items: start; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 32px 24px; margin: 0; padding: 16px 0 0; list-style: none; }
+.fd-hero > .fd-gc-main { grid-row: 1 / span 2; }
+
+/* 4등부터 — 데스크톱 3열 · 태블릿 2열 · 휴대폰 1열 */
+.fd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+
+/* 결과 중간 줄 */
+.fd-strip { grid-column: 1 / -1; position: relative; display: flex; flex-direction: column; gap: 18px; padding: 24px 0 12px; }
+.fd-strip-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fd-strip-title { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.03em; color: var(--ink); }
+.fd-strip-link { font-size: 15px; font-weight: 800; color: var(--brand-ink); text-decoration: none; }
+.fd-strip-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fd-strip-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 20px 16px; margin: 0; padding: 0; list-style: none; }
+.fd-strip-item { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fd-strip-img { position: relative; display: block; aspect-ratio: 460 / 215; background: var(--bg-top); border-radius: 6px; overflow: hidden; }
+.fd-strip-img .fp-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fd-strip-name { font-size: 15px; font-weight: 800; line-height: 1.3; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.fd-strip-name::after { content: ""; position: absolute; inset: 0; }
+.fd-strip-item:hover .fd-strip-name { text-decoration: underline; text-underline-offset: 3px; }
+.fd-strip-price { font-size: 14px; color: var(--brand-ink); }
+.fd-strip-price b { font-family: var(--font-num); font-size: 18px; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+/* 조건 없는 묶음 */
+.fd-bundle { display: flex; flex-direction: column; gap: 20px; }
+.fd-bundle-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fd-bundle-title { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.03em; color: var(--ink); }
+.fd-bundle-all { font-size: 15px; font-weight: 800; color: var(--brand-ink); text-decoration: none; }
+.fd-bundle-all:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fd-all-btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 32px; text-decoration: none; }
+
+/* ---------- 겨울 세일 기간 (.wt-night) — 색과 장식만. 배치·순위는 그대로 ---------- */
+.fd-wt { padding-top: 104px; }
+.fd-top > :last-child { flex: 0 0 auto; white-space: nowrap; }
+.fd-wt .fd-brk { display: none; }
+.fd-wt .fd-gc { transition: transform .25s, border-color .25s; }
+.fd-wt .fd-gc:hover { transform: translateY(-4px); border-color: var(--brand-ink); }
+.fd-wt .fd-role { color: #17212F; background: var(--wt-ice); }
+.fd-wt .fd-why li { color: var(--wt-ice-2); background: #22385C; }
+.fd-wt .fd-why li.is-warn { color: var(--ink-nav); background: var(--line); }
+.fd-wt .fd-price-sale .mn-sale { color: #17212F; background: var(--wt-ice); }
+.fd-wt .fd-all, .fd-wt .fd-strip-price { color: var(--wt-ice-2); }
+/* 호버: 서리와 눈이 덮이고 소개 한마디가 뜬다 (winter.css의 .wt-ov·.wt-gf·.wt-say·.wt-gs 재사용) */
+.fd-wt .fd-hv:hover .wt-ov, .fd-wt .fd-hv:focus-within .wt-ov { opacity: 1; }
+.fd-wt .fd-hv:hover .wt-gf, .fd-wt .fd-hv:focus-within .wt-gf { transform: scale(1); opacity: .75; }
+.fd-wt .fd-hv:hover .wt-say, .fd-wt .fd-hv:focus-within .wt-say { transform: none; }
+.fd-wt .fd-hv:hover .wt-gs, .fd-wt .fd-hv:focus-within .wt-gs { animation: wt-fall linear infinite; }
+/* 소개 줄(.fd-tc): 호버가 되는 기기에서는 화면에 안 보이고(스크린리더용) 덮개가 대신 보여 준다 */
+.fd-tc { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fd-search .wt-bar-snow { z-index: 101; }
+@media (prefers-reduced-motion: reduce) { .fd-wt .fd-gc { transition: none; } .fd-wt .fd-gc:hover { transform: none; } .fd-wt .wt-gs { animation: none !important; } }
+
+@media (hover: none) {
+  .fd-gc .wt-ov { display: none; }
+  .fd-tc { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: 15px; line-height: 1.45; font-weight: 700; color: var(--wt-ice); }
+}
 
 @media (max-width: 1023px) {
   .fd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 767px) {
-  .fd-layout { flex-direction: column; gap: 24px; margin-top: 24px; }
-  .fd-aside { position: static; flex: none; width: 100%; max-height: none; overflow: visible; }
-  .fd-main { width: 100%; }
-  .fd-title { font-size: 22px; }
-  .fd-grid { grid-template-columns: minmax(0, 1fr); }
-  .fd-row { flex-wrap: wrap; gap: 14px; padding: 12px; }
-  .fd-poster { flex-basis: 72px; width: 72px; height: 108px; }
-  .fd-row .fd-body { flex: 1 1 calc(100% - 100px); }
-  .fd-row .fd-side { flex: 1 0 100%; flex-direction: row; align-items: center; justify-content: space-between; }
-  .fd-toolbar-note { margin-left: 0; flex-basis: 100%; }
-  .fd-seg { max-width: 100%; overflow-x: auto; }
+@media (max-width: 899px) {
+  .fd-hero { grid-template-columns: minmax(0, 1fr); }
+  .fd-hero > .fd-gc-main { grid-row: auto; }
 }
-.fd-price { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-@media (max-width: 767px) { .fd-price { align-items: flex-start; } }
+@media (max-width: 767px) {
+  .fd { gap: 20px; }
+  .fd-h1 { font-size: 28px; }
+  .fd-lead { font-size: 15px; }
+  .fd-grid { grid-template-columns: minmax(0, 1fr); }
+  .fd-strip-title, .fd-bundle-title { font-size: 21px; }
+  html body .ab-res.fd-wt { padding: 84px 16px 0; }
+  /* 조건 막대가 위에 붙어 따라다닌다(mobile.css .ab-res .ab) — 눈 장식과 같이 움직이도록 감싼 칸이 따라다니게 한다 */
+  html body .ab-res .fd-search { position: sticky; top: 0; z-index: 41; margin: 0 -16px; padding: 4px 16px 12px; background: var(--bg-top); }
+  html body .ab-res .fd-search .ab { position: static; margin: 0; padding: 0; background: none; }
+  html body .fd-wt .fd-search { background: var(--wt-bg); padding-top: 18px; }
+  /* 필터 칩은 가로 스크롤 */
+  .fd-fbar { flex-direction: column; align-items: stretch; }
+  .fd, .fd-filters, .fd-fbar { min-width: 0; }
+  .fd-chips-row { max-width: calc(100% + 32px); flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+  .fd-chips-row::-webkit-scrollbar { display: none; }
+  .fd-fbar .fd-seg { max-width: 100%; overflow-x: auto; }
+  .fd-more { padding: 16px; column-width: auto; }
+  .fd-role { font-size: 14px; }
+  .fd-gc-main .fd-name { font-size: 22px; }
+}

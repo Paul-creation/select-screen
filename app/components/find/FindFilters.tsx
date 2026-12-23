@@ -17,7 +17,7 @@ import { ACTIVITIES, ACTIVITY_TAG_MAP, activityForTag, type ActivityKey } from '
 import { countActivities } from '../../lib/activityFilter';
 import { hasTag } from '../../lib/tagSearch';
 
-// /find 왼쪽 "더 좁히기" — 자주 쓰는 칩 6개 + "필터 더 보기"(펼치면 아래 순서). 모든 값은 요약 바와 같은 조건(AbQuery, 주소 쿼리)이라 여기서 바꾸면 요약 바도 바뀐다
+// /find 결과 위 가로 필터 — 자주 쓰는 칩 6개 + "필터 더 보기"(누르면 지금 있는 필터가 전부 칩 아래에 펼쳐진다. 순서는 아래). 모든 값은 요약 바와 같은 조건(AbQuery, 주소 쿼리)이라 여기서 바꾸면 요약 바도 바뀐다
 // 펼친 순서: 내 PC · 지금 뜨는 게임 · 같이 하는 방식 · 인원 · 가격 · 장르 · 진입장벽 · 언어·평가 · 방송 · (예전 필터) 가능한 활동 · 분류 · 빼고 보기
 // 시안에 있는 "친구 패스"·"한 판 시간"은 DB에 값이 없어 그리지 않는다 (화면에는 데이터로 확인되는 사실만)
 // 자주 쓰는 칩 순서 — 쉬운 게임은 진입장벽 낮음(barrier)과 같은 값이라 OPTS가 아니라 여기서 따로 붙인다
@@ -47,7 +47,7 @@ function Section({ title, meta, defaultOpen = true, children }: { title: string;
   );
 }
 
-export default function FindFilters({ q, go, games, tree, count, loaded, open, onToggle, onApply, hideOwned, setHideOwned, ownedAvailable, onClearAll }: {
+export default function FindFilters({ q, go, games, tree, count, loaded, open, onToggle, onApply, hideOwned, setHideOwned, ownedAvailable, toolbar }: {
   q: AbQuery;
   go: (next: AbQuery) => void;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 게임 칸은 목록(gameIndex)과 같은 느슨한 모양
@@ -61,7 +61,7 @@ export default function FindFilters({ q, go, games, tree, count, loaded, open, o
   hideOwned: boolean;
   setHideOwned: (v: boolean) => void;
   ownedAvailable: boolean;
-  onClearAll: () => void;
+  toolbar?: ReactNode; // 칩 줄 오른쪽에 붙일 것 (정렬 버튼)
 }) {
   const { pc, ready } = useMyPc();
   const set = (patch: Partial<AbQuery>) => go({ ...q, ...patch });
@@ -69,7 +69,6 @@ export default function FindFilters({ q, go, games, tree, count, loaded, open, o
   const easyOn = q.barrier.length === 1 && q.barrier[0] === '낮음';
   const priceOn = q.price[0] !== PRICE_ALL[0] || q.price[1] !== PRICE_ALL[1];
   const who = whoText(q);
-  const anyCondition = who || q.how || q.genres.length || q.kw || q.opts.length || q.trend.length || q.mypc || q.mode.length || q.net.length || q.size || q.story || priceOn || q.demo || q.low || q.barrier.length || q.rev || q.tv || q.act.length || q.tags.length || q.ex.length || hideOwned;
 
   // ----- 예전 필터용 집계: 활동마다 게임 수, 칸마다 게임 수 -----
   const alsoHas = (g: unknown, k: string) => {
@@ -88,29 +87,24 @@ export default function FindFilters({ q, go, games, tree, count, loaded, open, o
   const [moreRoots, setMoreRoots] = useState<number[]>([]);
 
   return (
-    <aside className="fd-aside" aria-label="더 좁히기">
-      <div className="fd-aside-head">
-        <span className="fd-aside-title">더 좁히기</span>
-        {anyCondition && <button type="button" className="fd-clear" onClick={onClearAll}>전체 지우기</button>}
+    <section className="fd-filters" aria-label="필터">
+      <div className="fd-fbar">
+        {/* 자주 쓰는 칩 — 가로 한 줄(휴대폰은 가로 스크롤) + "필터 더 보기" */}
+        <div className="fd-chips fd-chips-row" role="group" aria-label="자주 쓰는 조건">
+          {FREQUENT.map((k) => {
+            if (k === 'easy') return <Chip key={k} on={easyOn} onClick={() => set({ barrier: easyOn ? [] : ['낮음'] })}>쉬운 게임</Chip>;
+            if (k === 'fs') return <FriendslopChip key={k} className="fd-chip" pressed={q.opts.includes('fs')} onToggle={() => toggleOpt('fs')} />;
+            return <Chip key={k} on={q.opts.includes(k)} onClick={() => toggleOpt(k)}>{OPTS.find((o) => o.key === k)!.label}</Chip>;
+          })}
+          <button type="button" className="fd-chip fd-chip-more" aria-expanded={open} aria-controls="fd-more" onClick={onToggle}>
+            {open ? '필터 접기' : '필터 더 보기'} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+          </button>
+        </div>
+        {toolbar}
       </div>
-
-      {/* 자주 쓰는 칩 */}
-      <div className="fd-chips" role="group" aria-label="자주 쓰는 조건">
-        {FREQUENT.map((k) => {
-          if (k === 'easy') return <Chip key={k} on={easyOn} onClick={() => set({ barrier: easyOn ? [] : ['낮음'] })}>쉬운 게임</Chip>;
-          if (k === 'fs') return <FriendslopChip key={k} className="fd-chip" pressed={q.opts.includes('fs')} onToggle={() => toggleOpt('fs')} />;
-          return <Chip key={k} on={q.opts.includes(k)} onClick={() => toggleOpt(k)}>{OPTS.find((o) => o.key === k)!.label}</Chip>;
-        })}
-      </div>
-
-      <button type="button" className="fd-more-btn" aria-expanded={open} aria-controls="fd-more" onClick={onToggle}>
-        {open ? '필터 접기' : '필터 더 보기'} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-      </button>
-
-      {!open && <p className="fd-hint">내 PC · 지금 뜨는 게임 · 같이 하는 방식 · 인원 · 가격 · 장르 · 진입장벽 · 언어·평가 · 방송</p>}
 
       {open && (
-        <div id="fd-more" style={{ display: 'contents' }}>
+        <div id="fd-more" className="fd-more">
           {/* 1. 내 PC */}
           <Section title="내 PC" meta={q.mypc || hideOwned ? `${(q.mypc ? 1 : 0) + (hideOwned ? 1 : 0)}개 선택` : undefined}>
             {ready && (pc ? (
@@ -294,7 +288,7 @@ export default function FindFilters({ q, go, games, tree, count, loaded, open, o
           <button type="button" className="fd-apply" onClick={onApply}>{count == null ? '결과 보기' : `${count.toLocaleString('ko-KR')}개 보기`}</button>
         </div>
       )}
-    </aside>
+    </section>
   );
 }
 

@@ -23,10 +23,12 @@ test('주소 ↔ 조건', () => {
 });
 
 test('필터 전부 주소로 왕복', () => {
-  const s = 'n=2&how=coop&g=horror&o=sale&fs=1&trend=new%2Crising&mypc=1&mode=online%2Clocal&net=crossplay&duo=1&story=1&price=5000-20000&demo=1&low=1&barrier=low%2Cmid&rev=1&tv=1&act=drive&actu=1&tags=1663&ex=9&sort=price&view=card';
+  const s = 'n=2&how=coop&g=horror&o=sale&fs=1&trend=new%2Crising&mypc=1&mode=online%2Clocal&net=crossplay&duo=1&story=1&price=5000-20000&demo=1&low=1&barrier=low%2Cmid&rev=1&tv=1&act=drive&actu=1&tags=1663&ex=9&sort=price';
   const q = P(s);
   assert.equal(queryToParams(q), s);
   assert.equal(queryHref(EMPTY_QUERY), '/find');
+  assert.equal(P(s + '&view=card').view, 'row'); // 예전 view 주소는 오류 없이 무시
+  assert.equal(queryToParams(P(s + '&view=card')), s);
 });
 
 test('인원: 점은 n, 범위는 players, 0~16은 필터 없음', () => {

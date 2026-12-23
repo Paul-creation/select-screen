@@ -2,7 +2,7 @@
 // 조건은 전부 주소 쿼리로 주고받는다. 요약 바(누구랑·어떻게·뭐 할까)와 왼쪽 "더 좁히기" 필터는 같은 값이다
 //   요약 바: n(인원) · players(인원 범위) · how(방식) · g(장르, 쉼표) · gm(장르 모두/하나라도) · kw(직접 입력)
 //   칩·필터: o(무료·만 원 이하·지금 할인 중·한국어, 쉼표) · fs · trend · mypc · mode · net · solo|duo|large · story · price · demo · low · barrier · rev · tv · act · actu · tags · match · ex
-//   화면: sort · view
+//   화면: sort (예전 view=card 주소는 읽어도 무시한다 — 행·카드 전환은 없어졌다)
 // 예전 /?players=…&sale=1 같은 주소도 같은 파서가 읽는다(옛 키는 새 키로 바뀌어 serialize된다) — proxy.ts가 / 의 옛 주소를 308로 /find에 보낼 때 쓴다
 // 전부 DB 값으로만 판정하고 AI는 쓰지 않는다. 인원·한국어·무료는 값이 비어 있으면 통과, 나머지는 값이 있어야 통과
 import { rankByPlayers } from './playerRank.ts';
@@ -85,7 +85,7 @@ export const BARRIERS: [BarrierKey, string][] = [['낮음', 'low'], ['보통', '
 // 화면 버튼은 SORTS 5개. 'recent'(최근 추가순)는 버튼만 없애고 예전 주소(sort=recent)는 계속 읽는다
 export type SortKey = 'fit' | 'hot' | 'pop' | 'recent' | 'discount' | 'price';
 export const SORTS: [SortKey, string][] = [['fit', '잘 맞는 순'], ['hot', '뜨는 순'], ['pop', '많이 하는 순'], ['discount', '할인 큰 순'], ['price', '낮은 가격순']];
-export type ViewKey = 'row' | 'card';
+export type ViewKey = 'row' | 'card'; // 예전 조건 모양 호환용 — 항상 'row', 주소에 싣지 않는다
 
 export type GenreMode = 'all' | 'any'; // 장르를 여러 개 골랐을 때: all = 고른 장르를 모두 가진 게임, any = 하나라도 가진 게임
 
@@ -216,7 +216,7 @@ export function parseQuery(sp: { get(k: string): string | null; has?(k: string):
     tagAny: get('match') === 'any',
     ex: uniq(list('ex').filter((t) => /^\d+$/.test(t))),
     sort: isSort(sort) ? sort : null,
-    view: get('view') === 'card' ? 'card' : 'row',
+    view: 'row',
   };
 }
 
@@ -249,7 +249,6 @@ export function queryToParams(q: AbQuery): string {
   if (q.tags.length && q.tagAny) p.set('match', 'any');
   if (q.ex.length) p.set('ex', q.ex.join(','));
   if (q.sort) p.set('sort', q.sort);
-  if (q.view === 'card') p.set('view', 'card');
   return p.toString();
 }
 
