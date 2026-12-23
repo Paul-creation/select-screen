@@ -10,11 +10,11 @@ import { isComingSoon, comingSoonLabel } from '../../lib/release';
 import { peopleTotal } from '../../lib/peopleTotal';
 import { ROLE_LABEL, type RoleKey, type Strip } from '../../lib/findRank';
 import { stripTitle } from '../../lib/findText';
-import { WINTER_GAMES } from '../../lib/winterSale';
+import { winterComment } from '../../lib/winterSale';
 
 // /find 결과 카드 — 시안: docs/design/FindWinter.dc.html. 이미지는 전부 가로 460:215
 //   main(1등, 큰 카드) · side(2·3등) · grid(4등부터, 데스크톱 3열·태블릿 2열·휴대폰 1열). 역할이 없는 정렬은 1등부터 전부 grid
-// 호버 브래킷(.fd-brk)은 평소엔 숨기고 호버·포커스 때만 카드 네 모서리에 띄운다. 세일 기간(night)에는 브래킷 대신 메인 카드와 같은 서리·눈이 덮이고 소개 한마디가 뜬다
+// 호버 브래킷(.fd-brk)은 평소엔 숨기고 호버·포커스 때만 카드 네 모서리에 띄운다. 세일 기간(night)에는 브래킷 대신 카드가 살짝 올라가며 테두리 색이 바뀌고, WINTER_GAMES의 25개 게임만 메인 카드와 같은 서리·눈이 덮이며 한마디가 뜬다(나머지는 표지가 그대로)
 // 이름 링크가 카드 전체로 늘어난다(::after) — 버튼(+ 비교)은 그 위에 있어서 따로 눌린다
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 게임 칸은 목록(gameIndex)과 같은 느슨한 모양
 type Game = any;
@@ -22,16 +22,12 @@ type Game = any;
 export type CardEnv = {
   q: AbQuery;
   ctx: AbCtx;
-  night: boolean;                    // 세일 기간 — 서리·눈 호버와 겨울 소개 문장
+  night: boolean;                    // 세일 기간 — 겨울 호버와 겨울 소개 문장
   picked: string[];                  // 비교함에 담긴 id
   onCompare: (g: Game) => void;
   n: number | null;                  // 인원을 한 명수(2~5)로 골랐으면 그 수 — 1등에 "넷이 다 사면 …"
   stats: boolean;                    // 노출·클릭을 기록하는 목록인가 (검색 결과만)
 };
-
-const WINTER_COMMENT = new Map(WINTER_GAMES.map((w) => [w.appid, w.comment]));
-// 소개 한마디 — 세일 기간에는 WINTER_GAMES에 있는 게임이면 그 한마디로, 그 밖엔 DB 소개(blurb)
-export const blurbFor = (g: Game, night: boolean): string | null => (night && g.steam_appid != null ? WINTER_COMMENT.get(String(g.steam_appid)) : undefined) ?? g.blurb ?? null;
 
 // 카드 위에 마우스를 올렸을 때 내리는 작은 눈 (WinterSaleView와 같은 값)
 const MINI = Array.from({ length: 12 }, (_, i) => ({
@@ -118,7 +114,9 @@ export type CardProps = {
 
 export function FindGameCard({ g, rank, variant, env, role = null, showRank = false, tour = false, total = false, eager = false }: CardProps) {
   const { q, ctx, night, picked, onCompare, n } = env;
-  const blurb = blurbFor(g, night);
+  // 세일 기간의 25개 게임만 한마디(winter)가 있다 — 서리 덮개는 이때만, 소개 줄은 한마디가 DB 소개를 대신한다
+  const winter = night ? winterComment(g.steam_appid) : null;
+  const blurb: string | null = winter ?? g.blurb ?? null;
   const meta = metaOf(g);
   const price = getPriceInfo(g);
   const all = total && n != null ? peopleTotal(g, price?.final, n) : null;
@@ -129,7 +127,7 @@ export function FindGameCard({ g, rank, variant, env, role = null, showRank = fa
       {role && <span className="fd-role">{ROLE_LABEL[role]}</span>}
       <span className="fd-gc-img" aria-hidden="true">
         <FindPoster game={g} variant="wide" eager={eager} />
-        {night && blurb && <FrostOverlay text={blurb} />}
+        {winter && <FrostOverlay text={winter} />}
       </span>
       <div className="fd-body">
         <div className="fd-namerow">
@@ -137,7 +135,7 @@ export function FindGameCard({ g, rank, variant, env, role = null, showRank = fa
           <GameLink href={`/games/${g.id}`} className="fd-name">{gameName(g)}</GameLink>
           {meta && <span className="fd-meta">{meta}</span>}
         </div>
-        {blurb && <p className={night ? 'fd-tc' : 'fd-blurb'}>{blurb}</p>}
+        {blurb && <p className={!night ? 'fd-blurb' : winter ? 'fd-tc' : 'fd-tc is-plain'}>{blurb}</p>}
         <Why g={g} q={q} ctx={ctx} tour={tour} />
         <div className="fd-foot">
           <span className="fd-price-line">

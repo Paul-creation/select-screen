@@ -62,6 +62,12 @@ export const WINTER_GAMES: WinterGameDef[] = [
   { appid: '2835570', name: 'Buckshot Roulette', comment: '넷이 앉아서 한 명만 일어나는 테이블', category: 'c' },
 ];
 
+// 게임의 겨울 한마디 — 25개에 없는 게임은 null (/find 카드의 서리 호버·휴대폰 소개 줄)
+const WINTER_COMMENT = new Map(WINTER_GAMES.map((g) => [g.appid, g.comment]));
+export function winterComment(appid: string | number | null | undefined): string | null {
+  return appid == null ? null : WINTER_COMMENT.get(String(appid)) ?? null;
+}
+
 // 메인 3단 리스트 "겨울 세일 게임" 칸 — 이 순서로 (DB에 없거나 숨긴 게임은 빠진다)
 export const WINTER_RANK_APPIDS = ['1478500', '3241660', '3438850', '5053820', '3636770'];
 // 메인 히어로 트레일러는 이 게임부터 시작해서 목록 순서대로 넘어간다

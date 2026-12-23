@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   WINTER_SALE_END_ISO, WINTER_SALE_END_MS, isWinterSaleActive, winterEndLabel,
-  WINTER_GAMES, WINTER_CATEGORIES, kstMonthDay, WINTER_RANK_APPIDS, WINTER_BANNER_APPIDS, countUnder, filterByCategory,
+  WINTER_GAMES, WINTER_CATEGORIES, kstMonthDay, WINTER_RANK_APPIDS, WINTER_BANNER_APPIDS, countUnder, filterByCategory, winterComment,
 } from './winterSale.ts';
 
 test('종료 시각은 2027-01-05 03:00 KST(= 01-04 18:00 UTC)', () => {
@@ -43,6 +43,13 @@ test('메인 목록·배너 appid는 모두 25개 안에 있다', () => {
   assert.ok(WINTER_RANK_APPIDS.every((a) => all.has(a)));
   assert.ok(WINTER_BANNER_APPIDS.every((a) => all.has(a)));
   assert.equal(WINTER_RANK_APPIDS.length, 5);
+});
+
+test('겨울 한마디는 25개 게임에만 — Danganronpa 같은 다른 게임은 null', () => {
+  assert.equal(winterComment('3241660'), '괴물 좀 그만 데려와!!');
+  assert.equal(winterComment(3241660), '괴물 좀 그만 데려와!!');
+  assert.equal(winterComment('413410'), null); // Danganronpa: Trigger Happy Havoc
+  assert.equal(winterComment(null), null);
 });
 
 test('"만 원도 안 해" 개수 — 가격 없는 게임은 세지 않는다', () => {
