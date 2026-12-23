@@ -20,7 +20,7 @@ const COLUMNS: { key: keyof HomeLists; title: string; href?: string; nowLabel?: 
   { key: 'rising', title: '다시 뜨는 중', href: '/find?trend=back' },
 ];
 
-type Line = { id: string; name: string; cover: Cover; sub: React.ReactNode };
+type Line = { id: string; name: string; cover: Cover; sub: React.ReactNode; off?: number }; // off: 2~4등 이름 오른쪽 할인율(겨울 세일 칸)
 
 function Big({ line }: { line: Line }) {
   return (
@@ -46,7 +46,7 @@ function Small({ line, rank }: { line: Line; rank: number }) {
         <span className="mn-rank-n">{rank}</span>
         <span className="mn-rank-thumb"><MosaicImg srcs={wideSrcs(line.cover)} /></span>
         <span className="mn-rank-text">
-          <span className="mn-rank-name">{line.name}</span>
+          {line.off ? <span className="mn-rank-title"><span className="mn-rank-name">{line.name}</span><b className="wt-rank-off">-{line.off}%</b></span> : <span className="mn-rank-name">{line.name}</span>}
           {line.sub && <span className="mn-rank-sub">{line.sub}</span>}
         </span>
       </GameLink>
@@ -64,7 +64,10 @@ function List({ lines }: { lines: Line[] }) {
 
 function WinterColumn({ winter }: { winter: WinterHome }) {
   const all = `/winter-sale`;
-  const lines: Line[] = winter.ranks.map((r) => ({ id: r.id, name: r.name, cover: r.cover, sub: <>{r.discount > 0 && <><b className="wt-rank-off">-{r.discount}%</b> · </>}{r.comment}</> }));
+  // 1등은 큰 칸이라 "-25% · 한마디", 2~4등은 이름 오른쪽에 할인율 + 아랫줄엔 한마디만
+  const lines: Line[] = winter.ranks.map((r, i) => (i === 0
+    ? { id: r.id, name: r.name, cover: r.cover, sub: <>{r.discount > 0 && <><b className="wt-rank-off">-{r.discount}%</b> · </>}{r.comment}</> }
+    : { id: r.id, name: r.name, cover: r.cover, sub: r.comment, off: r.discount > 0 ? r.discount : undefined }));
   return (
     <section className="mn-col wt-col wt-vars" aria-labelledby="mn-col-winter">
       <SectionHead id="mn-col-winter" label="겨울 세일 게임" more={{ href: all, text: `${winter.total}개 전체`, hard: true }} />

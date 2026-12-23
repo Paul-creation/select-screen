@@ -23,6 +23,9 @@
   --wt-wood: #4A3226;       /* 창틀 */
   --wt-win-price: #EBD9C8;  /* 창틀 아래 가격 */
   --wt-cap-bg: rgba(14, 20, 31, .9); /* 큰 순위·그림 카드 아래 어두운 띠 */
+  --wt-bar: rgba(26, 36, 52, .94);    /* 히어로 검색창 바탕 */
+  --wt-sk-a: #1A2434;       /* 로딩 뼈대 */
+  --wt-sk-b: #22304A;
 }
 /* 푸터는 .wt-vars 밖이라 같은 값을 따로 받는다(세일 기간 눈밭 푸터) */
 body:has(.wt-town) .site-footer { --wt-snow: #EAF2FF; --wt-snow-ink: #27364D; }
@@ -36,7 +39,33 @@ body:has(.wt-town) .site-footer { --wt-snow: #EAF2FF; --wt-snow-ink: #27364D; }
 @media (max-width: 767px) { .wt-flake:nth-child(even) { display: none; } } /* 휴대폰은 눈송이 절반 */
 
 /* ---------- 공통 배경: 밤 풍경(위) · 눈 덮인 마을(아래) — 메인(.mn-page.wt-night)과 /winter-sale(.wt-page.wt-night)이 같이 쓴다 ---------- */
+/* 세일 기간엔 갈색 토큰을 남색으로 덮는다(헤더·검색창·칩·패널·펼친 검색 칸이 모두 이 토큰을 쓴다) */
+body:has(.wt-night) { --surface: #1A2434; --surface-open: #22304A; --line: #34465F; --line-strong: #45536A; --line-open: #55668A; --ink-nav: #D3DCEA; --ink-muted: #B9C2D0; }
 .wt-night { background: var(--wt-bg); }
+.wt-night .ab-bar, .wt-night .ab-pill { background: var(--wt-bar); }
+/* 휴대폰 알약: 눈이 글씨를 가리지 않게 윗줄을 비운다 */
+@media (max-width: 767px) { .wt-search .ab-pill { height: auto; min-height: 76px; padding-top: 20px; padding-bottom: 8px; } .wt-bar-snow { top: -16px; height: 38px; } }
+.wt-night .ab-cell:hover { background: rgba(220, 233, 255, .07); }
+.wt-night .hs-box { background: var(--wt-bar); }
+.wt-night .hs-drop, body:has(.wt-night) .hs-drop { background: var(--surface); }
+body:has(.wt-night) .hs-box { background: var(--wt-bar); }
+body:has(.wt-night) .hs-opt[aria-selected="true"] { background: var(--surface-open); }
+.wt-night .ap-panel { background: var(--wt-panel); }
+.wt-night .ap-sk-b { background: linear-gradient(90deg, var(--wt-sk-a) 0%, var(--wt-sk-b) 50%, var(--wt-sk-a) 100%); background-size: 200% 100%; }
+.wt-night a.ap-card:hover, .wt-night a.ap-card:focus-visible { border-color: var(--line-strong); }
+.wt-night .mn-cur-head { border-bottom-color: var(--line); }
+.wt-night .mn-cur-card { background: var(--surface); border-color: var(--line); }
+.wt-night .mn-cur-card:hover, .wt-night .mn-cur-card:focus-within { border-color: var(--line-strong); }
+.wt-night .mn-cur-mosaic, .wt-night .mn-cur-mosaic > span { background: var(--surface); }
+.wt-night .mn-cur-av { border-color: var(--surface); background: var(--line); }
+.wt-night .mn-cur-badge { color: var(--ink-nav); border-color: var(--line-strong); }
+.wt-night .mn-cur-foot { border-top-color: var(--line); }
+.wt-night .mn-cur-label, .wt-night .mn-cur-handle, .wt-night .mn-cur-ig { color: var(--ink-muted); }
+.wt-night .mn-cur-desc, .wt-night .mn-cur-recent { color: var(--ink-nav); }
+.wt-night .mn-rank-list li + li { border-top-color: rgba(220, 233, 255, .12); }
+.wt-night .mn-vid { background: var(--surface); border-color: var(--line); }
+.wt-night .mn-vid-thumb { background: var(--wt-bg); }
+.wt-night .mn-avatar { background: #2B3A52; border-color: var(--surface); }
 .wt-page { isolation: isolate; margin-inline: calc(50% - 50vw); }
 .wt-sky { position: absolute; top: 0; left: 0; right: 0; height: 860px; z-index: -1; overflow: hidden; pointer-events: none; }
 .wt-sky-bg { position: absolute; inset: 0; background: url(/winter/night.svg) center bottom / cover no-repeat; }
@@ -72,7 +101,15 @@ html body:has(.wt-town) .site-footer a:focus-visible { outline: 2px solid var(--
 .mn .wt-hero-link:hover { background: #fff; color: var(--wt-night); }
 .wt-hero-link:focus-visible { outline: 3px solid var(--wt-ice); outline-offset: 4px; }
 .wt-hero .ab-hero { width: 100%; }
-.wt-bar-snow { position: absolute; z-index: 2; top: -17px; left: 0; width: 100%; height: 44px; pointer-events: none; }
+.wt-bar-snow { position: absolute; z-index: 101; top: -17px; left: -4px; width: calc(100% + 8px); height: 44px; pointer-events: none; }
+/* 데스크톱: 검색창을 위 제목·창틀과 같은 폭(콘텐츠 폭 전체)으로. 눈은 .ab-hero 폭 = 검색창 폭에 맞춘다 */
+@media (min-width: 768px) {
+  .wt-hero .ab-hero.wt-search { max-width: none; }
+  .wt-search .ab { max-width: none; }
+  .wt-search .ab-home { width: 100%; }
+  .wt-search .ab-home .ab-bar { flex: 1 1 auto; padding-top: 28px; }
+  .wt-search .ab-home .ab-slot, .wt-search .ab-home .ab-slot:nth-child(3) { flex: 1 1 0; }
+}
 @media (max-width: 767px) {
   .mn-hero.wt-hero { padding: calc(var(--header-h) + 20px) 0 28px; }
   .wt-hero .mn-hero-inner { gap: 40px; }
@@ -159,9 +196,14 @@ button.wt-win-pane:focus-visible { outline: 3px solid var(--wt-ice); outline-off
 .wt-rank-off { font-family: var(--font-num); font-weight: var(--num-weight); letter-spacing: var(--num-ls); color: var(--wt-sale); }
 
 /* 겨울 세일 칸은 다른 칸보다 한 톤 푸른 패널 */
-.wt-col { background: var(--wt-col); border-color: var(--wt-col-line); }
+.mn-col.wt-col { background: var(--wt-col); border-color: var(--wt-col-line); }
 .wt-col .mn-rank-big-cap { background: var(--wt-cap-bg); }
-.wt-col .mn-rank-sub { color: var(--wt-ice); }
+/* 겨울 세일 칸 2~4등: 이름 오른쪽 할인율, 아랫줄은 한마디(단어 중간에서 끊지 않고 두 줄까지, 위아래 여백 10px 이상) */
+html body .wt-col .mn-rank-list .mn-rank-row { padding-block: 10px; }
+.wt-col .mn-rank-sub { color: var(--wt-ice); word-break: keep-all; overflow-wrap: normal; line-height: 1.35; }
+.mn-rank-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.mn-rank-title .mn-rank-name { min-width: 0; }
+.mn-rank-title .wt-rank-off { flex: none; font-size: 14px; }
 
 /* ---------- 전용 페이지 ---------- */
 .wt-page { position: relative; }

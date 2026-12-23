@@ -51,7 +51,9 @@ export default function PosterCard({ game, badge = null, eager = false, tourId, 
           <>
             {price.discount > 0 && <span className="mn-sale">-{price.discount}%</span>}
             <span>{price.formattedFinal}</span>
-            {(showOriginal || people != null) && price.discount > 0 && <s className="mn-card-was">{price.formattedOriginal}</s>}
+            {(showOriginal || people != null) && price.discount > 0 && <s className={`mn-card-was${people != null ? ' is-line' : ''}`}>{price.formattedOriginal}</s>}
+            {/* 오늘 몇 명이야?: 할인이 없어도 정가 줄 자리를 비워 둬 옆 카드와 합계 높이를 맞춘다 */}
+            {people != null && price.discount <= 0 && <span className="mn-card-was is-line is-ghost" aria-hidden="true">&nbsp;</span>}
           </>
         ) : null}
       </span>}

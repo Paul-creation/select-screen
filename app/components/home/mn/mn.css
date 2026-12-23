@@ -292,6 +292,8 @@ body:has(.mn-top) .site-header.mn { margin-bottom: 0; border-bottom: 1px solid v
 
 /* 오늘 몇 명이야? — 카드 아래 할인율·가격 + "넷이 ₩21,360" */
 .mn-card.is-compact .mn-card-price { font-size: 15px; }
+.mn-card.is-compact .mn-card-price { min-height: 26px; }
+.mn-card-was.is-line { flex-basis: 100%; line-height: 1.3; }
 .mn-card-total { font-size: 14px; font-weight: 700; color: var(--brand-ink); font-variant-numeric: tabular-nums; }
 
 /* 순위 3칸 — 패널(머리 + 1등 큰 이미지 + 2~4등 작은 줄) */

@@ -22,7 +22,7 @@ export default function WinterWindow({ slides, button = false }: { slides: Winte
       {t.armed && <video ref={videoRef} className={t.live ? 'is-live' : undefined} {...t.videoProps} />}
       <svg className="wt-win-frost wt-win-frost-a" viewBox="0 0 240 180" fill="none" stroke="var(--wt-ice)" strokeLinecap="round" aria-hidden="true"><use href="#wt-frost" /></svg>
       <svg className="wt-win-frost wt-win-frost-b" viewBox="0 0 240 180" fill="none" stroke="var(--wt-ice)" strokeLinecap="round" aria-hidden="true"><g transform="translate(240 180) scale(-1 -1)"><use href="#wt-frost" /></g></svg>
-      {(button || !t.live) && <span className="wt-win-play" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>}
+      {button && !t.live && <span className="wt-win-play" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>}
     </>
   );
   return (
