@@ -20,11 +20,12 @@ export function winterEndLabel(endMs: number = WINTER_SALE_END_MS): string {
   return `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일 ${part} ${h12}시`;
 }
 
-export type WinterCategoryKey = 'a' | 'b' | 'c' | 'd';
+export type WinterCategoryKey = 'a' | 'b' | 'c' | 'd' | 'e';
 export type WinterCategory = { key: WinterCategoryKey; label: string; sub: string };
 
 export const WINTER_CATEGORIES: WinterCategory[] = [
   { key: 'a', label: '우당탕 협동', sub: '같이 깨야 하는데 자꾸 서로 발목 잡는 게임' },
+  { key: 'e', label: '같이 지르는 공포', sub: '무서운데 웃겨서 끌 수가 없는 게임' },
   { key: 'b', label: '탐험·생존 협동', sub: '천천히 돌아다니고, 만들고, 떠드는 게임' },
   { key: 'c', label: '경쟁·파티', sub: '친구를 이겨야 끝나는 게임' },
   { key: 'd', label: '혼자 즐기는 스토리', sub: '약속 없는 날 이불 속에서 하는 게임' },
@@ -34,7 +35,7 @@ export type WinterGameDef = { appid: string; name: string; comment: string; cate
 
 // 화면 순서 = 이 배열 순서. 이름은 DB의 한국어 이름 대신 여기 적은 영어 이름을 쓴다
 export const WINTER_GAMES: WinterGameDef[] = [
-  { appid: '3241660', name: 'R.E.P.O.', comment: '괴물 좀 그만 데려와!!', category: 'a' },
+  { appid: '3241660', name: 'R.E.P.O.', comment: '괴물 좀 그만 데려와!!', category: 'e' },
   { appid: '3892270', name: 'Gamble With Your Friends', comment: '휴가 나온 친구랑 보내는 최고의 시간.', category: 'a' },
   { appid: '3811390', name: 'WASD: The Adventure of Tori', comment: 'select-screen 팀 8시간 켠왕.', category: 'a' },
   { appid: '3949040', name: 'RV There Yet?', comment: '말이 필요 없는 갓겜', category: 'a' },
@@ -50,6 +51,15 @@ export const WINTER_GAMES: WinterGameDef[] = [
   { appid: '4108000', name: 'Machine Party', comment: '30분밖에 없다고? 머신 파티 들어와!', category: 'c' },
   { appid: '3636770', name: 'Servant of the Lake', comment: '하인으로 취직했는데 이 집안, 뭔가 단단히 이상함', category: 'd' },
   { appid: '3008740', name: 'Winter Burrow', comment: '밖은 눈보라, 안은 뜨개질. 혼자여도 따뜻한 겨울', category: 'd' },
+  { appid: '3844970', name: "Burglin' Gnomes", comment: '집주인 몰래 살림살이 다 털어 오는 난쟁이들', category: 'a' },
+  { appid: '2916430', name: 'Fast Food Simulator', comment: '여섯이 햄버거집 차렸다가 우정 폐업 위기', category: 'a' },
+  { appid: '3989960', name: 'Frog Sqwad', comment: '먹을수록 커지는 개구리, 일단 혀로 잡고 봄', category: 'a' },
+  { appid: '2827200', name: 'MIMESIS', comment: '방금 그 목소리, 진짜 너 맞아?', category: 'e' },
+  { appid: '1699480', name: 'KLETKA', comment: '밥 안 주면 엘리베이터가 우리를 먹음', category: 'e' },
+  { appid: '2001120', name: 'Split Fiction', comment: '둘이 시작하면 엔딩까지 못 끔', category: 'b' },
+  { appid: '322330', name: "Don't Starve Together", comment: '겨울 준비 안 하면 진짜 겨울에 죽음', category: 'b' },
+  { appid: '892970', name: 'Valheim', comment: '오늘은 집만 짓자 해놓고 새벽 4시', category: 'b' },
+  { appid: '2835570', name: 'Buckshot Roulette', comment: '넷이 앉아서 한 명만 일어나는 테이블', category: 'c' },
 ];
 
 // 메인 3단 리스트 "겨울 세일 게임" 칸 — 이 순서로 (DB에 없거나 숨긴 게임은 빠진다)

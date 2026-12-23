@@ -24,21 +24,21 @@ test('종료 문구는 한국 시간으로', () => {
   assert.equal(winterEndLabel(Date.parse('2027-01-05T00:00:00+09:00')), '1월 5일 새벽 12시');
 });
 
-test('게임은 16개, appid·이름 중복 없음', () => {
-  assert.equal(WINTER_GAMES.length, 16);
-  assert.equal(new Set(WINTER_GAMES.map((g) => g.appid)).size, 16);
-  assert.equal(new Set(WINTER_GAMES.map((g) => g.name)).size, 16);
+test('게임은 25개, appid·이름 중복 없음', () => {
+  assert.equal(WINTER_GAMES.length, 25);
+  assert.equal(new Set(WINTER_GAMES.map((g) => g.appid)).size, 25);
+  assert.equal(new Set(WINTER_GAMES.map((g) => g.name)).size, 25);
   assert.ok(WINTER_GAMES.every((g) => /^\d+$/.test(g.appid) && g.name && g.comment));
 });
 
-test('카테고리별 개수 6·5·3·2, 모든 게임이 카테고리를 가짐', () => {
+test('카테고리별 개수 8·3·8·4·2, 모든 게임이 카테고리를 가짐', () => {
   const keys = WINTER_CATEGORIES.map((c) => c.key);
-  assert.deepEqual(keys.map((k) => filterByCategory(WINTER_GAMES, k).length), [6, 5, 3, 2]);
+  assert.deepEqual(keys.map((k) => filterByCategory(WINTER_GAMES, k).length), [8, 3, 8, 4, 2]);
   assert.ok(WINTER_GAMES.every((g) => keys.includes(g.category)));
-  assert.equal(filterByCategory(WINTER_GAMES, null).length, 16);
+  assert.equal(filterByCategory(WINTER_GAMES, null).length, 25);
 });
 
-test('메인 목록·배너 appid는 모두 16개 안에 있다', () => {
+test('메인 목록·배너 appid는 모두 25개 안에 있다', () => {
   const all = new Set(WINTER_GAMES.map((g) => g.appid));
   assert.ok(WINTER_RANK_APPIDS.every((a) => all.has(a)));
   assert.ok(WINTER_BANNER_APPIDS.every((a) => all.has(a)));

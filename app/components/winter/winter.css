@@ -309,3 +309,10 @@ html[data-wt-seen] .wt-thaw { display: none; }
   .wt-frost, .wt-gf, .wt-say, .wt-ov, .wt-banner-go { transition: none; }
   .wt-win-pane video { transition: none; }
 }
+
+/* 휴대폰: 탭 6개를 줄바꿈 대신 옆으로 넘긴다 */
+@media (max-width: 767px) {
+  .wt-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-inline: -16px; padding-inline: 16px; }
+  .wt-tabs::-webkit-scrollbar { display: none; }
+  .wt-tab { flex: none; white-space: nowrap; }
+}

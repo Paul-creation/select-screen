@@ -1,4 +1,4 @@
-// 겨울 세일 기획전 데이터 — winterSale.ts의 목록(16개)을 DB 값과 맞춰 읽는다
+// 겨울 세일 기획전 데이터 — winterSale.ts의 목록(25개)을 DB 값과 맞춰 읽는다
 // 가격·할인율·인원·한국어 지원·이미지·트레일러는 전부 DB 값(getPriceInfo·playersText·isNoKorean 등 기존 함수). DB에 없거나 숨긴 게임은 목록에서 빠진다
 import { selectGames } from './visibleGames';
 import { getPriceInfo } from './price';
