@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RANK_MAX, SHOWN_MS, SHOWN_RATIO, STATS_PATH, chunkRows, makeSeen, type StatContext, type StatPlace, type StatRow } from './findStats';
+import { RANK_MAX, SHOWN_MS, SHOWN_RATIO, STATS_PATH, chunkRows, countStat, screenSeen, type StatContext, type StatKind, type StatPlace, type StatRow } from './findStats';
 
 // 화면의 카드(data-stat-id · data-stat-rank · data-stat-role)를 지켜보고 보임·눌림·비교를 모아 보낸다. 기기에는 아무것도 저장하지 않는다
 // - 보임은 모아 두었다가 화면을 숨기거나 떠날 때, 조건(condKey)이 바뀔 때 sendBeacon 한 번으로. 눌림·비교는 바로
@@ -11,8 +11,8 @@ const CARD = '[data-stat-id]';
 export function useFindStats(place: StatPlace, condKey: string, context: StatContext) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const ctxRef = useRef(context);
-  useEffect(() => { ctxRef.current = context; });
-  const [seen] = useState(makeSeen);
+  const condRef = useRef(condKey);
+  useEffect(() => { ctxRef.current = context; condRef.current = condKey; });
   const buffer = useRef<StatRow[]>([]);
 
   const flush = useCallback(() => {
@@ -22,14 +22,12 @@ export function useFindStats(place: StatPlace, condKey: string, context: StatCon
     } catch {}
   }, []);
 
-  const push = useCallback((el: Element, kind: 'shown' | 'clicked' | 'compared', ctx: StatContext) => {
+  const push = useCallback((el: Element, kind: StatKind, cond: string, ctx: StatContext) => {
     const id = el.getAttribute('data-stat-id');
     const rank = Number(el.getAttribute('data-stat-rank'));
     if (!id || !rank || rank > RANK_MAX[place]) return;
-    buffer.current.push({
-      place, game_id: id, rank, role: el.getAttribute('data-stat-role') || '', ...ctx,
-      shown: kind === 'shown' ? 1 : 0, clicked: kind === 'clicked' ? 1 : 0, compared: kind === 'compared' ? 1 : 0,
-    });
+    const count = countStat(screenSeen, `${place}|${cond}`, id, kind);
+    if (count) buffer.current.push({ place, game_id: id, rank, role: el.getAttribute('data-stat-role') || '', ...ctx, ...count });
   }, [place]);
 
   // 보임
@@ -45,8 +43,7 @@ export function useFindStats(place: StatPlace, condKey: string, context: StatCon
         if (timers.has(e.target) || document.visibilityState !== 'visible') continue;
         timers.set(e.target, setTimeout(() => {
           timers.delete(e.target);
-          const id = e.target.getAttribute('data-stat-id');
-          if (e.target.isConnected && id && seen(condKey, id)) push(e.target, 'shown', ctx);
+          if (e.target.isConnected) push(e.target, 'shown', condKey, ctx);
         }, SHOWN_MS));
       }
     }, { threshold: SHOWN_RATIO });
@@ -75,7 +72,7 @@ export function useFindStats(place: StatPlace, condKey: string, context: StatCon
       window.removeEventListener('pagehide', flush);
       flush();
     };
-  }, [root, condKey, seen, push, flush]);
+  }, [root, condKey, push, flush]);
 
   // 눌림 — 카드 안의 게임 상세 링크 (가운데 클릭 포함). 이동은 막지 않는다
   useEffect(() => {
@@ -85,7 +82,7 @@ export function useFindStats(place: StatPlace, condKey: string, context: StatCon
       const link = (e.target as Element).closest?.('a[href^="/games/"]');
       const card = link?.closest(CARD);
       if (!card) return;
-      push(card, 'clicked', ctxRef.current);
+      push(card, 'clicked', condRef.current, ctxRef.current);
       flush();
     };
     root.addEventListener('click', onClick);
@@ -99,7 +96,7 @@ export function useFindStats(place: StatPlace, condKey: string, context: StatCon
   const compared = useCallback((gameId: string) => {
     const card = root?.querySelector(`[data-stat-id="${CSS.escape(gameId)}"]`);
     if (!card) return;
-    push(card, 'compared', ctxRef.current);
+    push(card, 'compared', condRef.current, ctxRef.current);
     flush();
   }, [root, push, flush]);
 

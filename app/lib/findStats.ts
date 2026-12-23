@@ -77,6 +77,17 @@ export function makeSeen() {
   };
 }
 
+// 탭이 열려 있는 동안의 기억 (메모리에만, 기기에 저장하지 않음) — 상세에 갔다가 뒤로 와서 화면이 새로 그려져도 다시 세지 않는다
+export const screenSeen = makeSeen();
+
+export type StatKind = 'shown' | 'clicked' | 'compared';
+// 이번 일로 더할 값. 눌렀거나 비교에 담았는데 아직 "보임"으로 안 센 게임이면 보임도 같이 1. 더할 게 없으면 null
+export function countStat(seen: ReturnType<typeof makeSeen>, condKey: string, gameId: string, kind: StatKind): StatTotal | null {
+  const first = seen(condKey, gameId);
+  if (kind === 'shown' && !first) return null;
+  return { shown: first ? 1 : 0, clicked: kind === 'clicked' ? 1 : 0, compared: kind === 'compared' ? 1 : 0 };
+}
+
 export const chunkRows = <T,>(rows: T[], size: number = STATS_MAX_ROWS): T[][] =>
   Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, (i + 1) * size));
 

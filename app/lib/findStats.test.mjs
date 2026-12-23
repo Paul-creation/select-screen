@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseStatRows, shouldRecord, clip01, makeSeen, chunkRows, kstDay, summarizeStats, rateText, STATS_MAX_ROWS } from './findStats.ts';
+import { parseStatRows, shouldRecord, clip01, makeSeen, countStat, screenSeen, chunkRows, kstDay, summarizeStats, rateText, STATS_MAX_ROWS } from './findStats.ts';
 
 const ID = '123e4567-e89b-12d3-a456-426614174000';
 const row = (o = {}) => ({ place: 'find', game_id: ID, rank: 1, role: 'best', sort: 'fit', n: 4, how: 'coop', shown: 1, clicked: 0, compared: 0, ...o });
@@ -37,6 +37,23 @@ test('같은 게임 중복 보임: 한 요청 안의 같은 줄은 1로 합치�
   assert.ok(first('n=4', 'b'));
   assert.ok(first('n=2', 'a'));
   assert.ok(!first('n=4', 'a'));
+});
+
+test('빠른 클릭·비교: 아직 안 센 게임이면 보임도 같이 1, 이미 셌으면 다시 안 센다', () => {
+  const seen = makeSeen();
+  assert.deepEqual(countStat(seen, 'c', 'a', 'clicked'), { shown: 1, clicked: 1, compared: 0 });
+  assert.equal(countStat(seen, 'c', 'a', 'shown'), null);
+  assert.deepEqual(countStat(seen, 'c', 'a', 'compared'), { shown: 0, clicked: 0, compared: 1 });
+  assert.deepEqual(countStat(seen, 'c', 'b', 'compared'), { shown: 1, clicked: 0, compared: 1 });
+  assert.deepEqual(countStat(seen, 'c', 'd', 'shown'), { shown: 1, clicked: 0, compared: 0 });
+  assert.deepEqual(countStat(seen, 'c', 'd', 'clicked'), { shown: 0, clicked: 1, compared: 0 });
+});
+
+test('뒤로 와서 같은 카드를 다시 봐도 보임은 한 번', () => {
+  // 화면이 새로 그려져도(상세 → 뒤로) 모듈의 screenSeen 하나를 계속 쓴다
+  assert.equal(countStat(screenSeen, 'find|back', 'a', 'shown').shown, 1);
+  assert.equal(countStat(screenSeen, 'find|back', 'a', 'shown'), null);
+  assert.equal(countStat(screenSeen, 'find|back', 'a', 'clicked').shown, 0);
 });
 
 test('저장 대상: 운영자·프리뷰·로컬·봇·다른 사이트 제외', () => {
