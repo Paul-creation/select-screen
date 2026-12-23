@@ -6,7 +6,7 @@
 // 예전 /?players=…&sale=1 같은 주소도 같은 파서가 읽는다(옛 키는 새 키로 바뀌어 serialize된다) — proxy.ts가 / 의 옛 주소를 308로 /find에 보낼 때 쓴다
 // 전부 DB 값으로만 판정하고 AI는 쓰지 않는다. 인원·한국어·무료는 값이 비어 있으면 통과, 나머지는 값이 있어야 통과
 import { rankByPlayers } from './playerRank.ts';
-import { FIT, FIT_HOW, FIT_PLAYERS, FIT_POP, FIT_QUALITY, FIT_WEIGHTS, QUALIFY, ROLES } from './findConst.ts';
+import { FIT, FIT_CURVE_OTHER, FIT_CURVE_VERSUS, FIT_HOW, FIT_PLAYERS, FIT_SOLO, FIT_POP, FIT_QUALITY, FIT_WEIGHTS, QUALIFY, ROLES } from './findConst.ts';
 
 export const MAX_N = 16;
 export const PRICE_STEP = 5000;
@@ -453,34 +453,44 @@ export type FitBreakdown = { players: number; how: number; quality: number; pop:
 const ruleHits = (g: AbGame, r: Rule, ctx: AbCtx) =>
   [hasAny(g.genres, r.genres), hasAny(g.themes, r.themes), hasAny(g.activities_confirmed, r.acts), !!r.tags && ctx.hasTag(g, r.tags)].filter(Boolean).length;
 
-// 한 명수 n에 대한 곡선 (0~1)
-function playersCurve(g: AbGame, n: number): number {
+// 한 명수 n에 대한 곡선 (0~1) — 서로 붙기·파티는 감점이 작은 곡선
+function playersCurve(g: AbGame, n: number, versus: boolean): number {
   const P = FIT_PLAYERS;
   if (n <= 1) {
     if (g.solo_mode === 'story') return P.soloStory;
     if (g.solo_mode === 'possible' || g.solo_playable === true) return P.soloPossible;
     return P.soloOther;
   }
+  const C = versus ? FIT_CURVE_VERSUS : FIT_CURVE_OTHER;
   const max = maxOf(g);
   let s: number;
-  if (max == null) s = P.far;
+  if (max == null) s = P.unknown;
   else if (max < n) s = 0;
-  else if (max === n) s = P.exact;
-  else if (max <= n + P.nearSpan) s = P.near;
-  else if (max <= 2 * n) s = P.wide;
-  else s = P.far;
+  else if (max === n) s = C.exact;
+  else if (max <= n + P.nearSpan) s = C.near;
+  else if (max <= 2 * n) s = C.wide;
+  else s = C.far;
   return g.has_local_coop && !g.has_online_coop ? s * P.localOnlyMul : s;
 }
+
+// 2명 이상(범위면 아래쪽이 2명 이상)을 골랐나 — 혼자 하는 게임 감점·역할 제외의 조건
+export const wantsGroup = (q: AbQuery) => (q.n ?? 0) >= FIT_SOLO.minN;
+export const isSoloStory = (g: AbGame) => g.solo_mode === 'story';
 
 function playersScore(g: AbGame, q: AbQuery): number {
   const P = FIT_PLAYERS;
   if (q.n == null && q.nTo == null) return P.none;
-  if (q.nTo == null) return playersCurve(g, q.n!);
-  const lo = Math.max(q.n ?? 1, 1);
-  const hi = Math.max(lo, Math.min(q.nTo, P.rangeMaxN));
-  let ok = 0;
-  for (let i = lo; i <= hi; i++) if (fitsPlayers(g, i)) ok++;
-  return P.rangeSupport * (ok / (hi - lo + 1)) + P.rangeLo * playersCurve(g, lo);
+  const versus = q.how === 'pvp' || q.how === 'party';
+  let s: number;
+  if (q.nTo == null) s = playersCurve(g, q.n!, versus);
+  else {
+    const lo = Math.max(q.n ?? 1, 1);
+    const hi = Math.max(lo, Math.min(q.nTo, P.rangeMaxN));
+    let ok = 0;
+    for (let i = lo; i <= hi; i++) if (fitsPlayers(g, i)) ok++;
+    s = P.rangeSupport * (ok / (hi - lo + 1)) + P.rangeLo * playersCurve(g, lo, versus);
+  }
+  return wantsGroup(q) && isSoloStory(g) ? s * FIT_SOLO.storyMul : s;
 }
 
 function howScore(g: AbGame, q: AbQuery, ctx: AbCtx): number {

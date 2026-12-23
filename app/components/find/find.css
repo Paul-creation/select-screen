@@ -143,7 +143,7 @@
 .fd-cmp[aria-pressed="true"] { color: var(--bg-top); background: var(--ink); border-color: var(--ink); }
 
 /* 1~3등 — 데스크톱: 왼쪽 큰 카드 + 오른쪽 2개 / 휴대폰: 세로로 */
-.fd-hero { align-items: start; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 32px 24px; margin: 0; padding: 16px 0 0; list-style: none; }
+.fd-hero { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 32px 24px; margin: 0; padding: 16px 0 0; list-style: none; }
 .fd-hero > .fd-gc-main { grid-row: 1 / span 2; }
 
 /* 4등부터 — 데스크톱 3열 · 태블릿 2열 · 휴대폰 1열 */
@@ -201,6 +201,20 @@
 
 @media (max-width: 1023px) {
   .fd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* 데스크톱: 큰 카드와 오른쪽 두 카드의 위아래 끝을 맞춘다 — 오른쪽은 작게, 남는 높이는 큰 카드 이미지가 채운다 (이미지는 cover라 좌우만 조금 잘린다) */
+@media (min-width: 900px) {
+  .fd-hero { align-items: stretch; }
+  .fd-hero > .fd-gc-main .fd-gc-img { flex: 1 1 auto; aspect-ratio: auto; min-height: 300px; }
+  .fd-hero > .fd-gc-main .fd-gc-img .fp-img { position: absolute; inset: 0; }
+  .fd-gc-side .fd-gc-img { aspect-ratio: 460 / 170; }
+  .fd-gc-side .fd-body { gap: 8px; padding: 12px 14px 14px; }
+  .fd-gc-side .fd-name { font-size: 17px; }
+  .fd-gc-side .fd-blurb { -webkit-line-clamp: 1; }
+  .fd-gc-side .fd-why li:nth-child(n+3) { display: none; }
+  .fd-gc-side .fd-foot { flex-wrap: nowrap; }
+  .fd-gc-side .fd-cmp { min-height: 36px; }
+  .fd-gc-side .fd-price-now { font-size: 18px; }
 }
 @media (max-width: 899px) {
   .fd-hero { grid-template-columns: minmax(0, 1fr); }

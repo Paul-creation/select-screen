@@ -267,3 +267,42 @@ test('리뷰가 없는 비스팀 게임은 자격 심사에서 빠지고 순위�
   assert.equal(r.games.at(-1).id, steamNoReview.id); // 스팀인데 리뷰 없음 → 뒤로
   assert.ok(ids(r).indexOf(nonSteam.id) < ids(r).indexOf(normal.id)); // 비스팀은 점수대로
 });
+
+test('혼자 하는 게임(story): 2명 이상이면 인원 점수 ×0.8, 혼자(1명)·값 없음·possible은 그대로', () => {
+  const b = (o, q) => fitBreakdown(mk({ max_players: 4, ...o }), { ...EMPTY_QUERY, ...q }, NO_TAGS).players;
+  const q4 = { n: 4 };
+  assert.ok(Math.abs(b({ solo_mode: 'story' }, q4) - 0.8) < 1e-9);
+  for (const m of ['possible', 'none', undefined]) assert.equal(b({ solo_mode: m }, q4), 1);
+  assert.ok(Math.abs(b({ solo_mode: 'story' }, { n: 2, nTo: 4 }) - 0.8 * b({}, { n: 2, nTo: 4 })) < 1e-9); // 범위: 아래쪽이 2명 이상
+  assert.equal(b({ solo_mode: 'story' }, { n: 1 }), 1);                                                     // 혼자 검색은 감점 없음
+  assert.equal(b({ solo_mode: 'story' }, { n: null, nTo: 4 }), 1); // 아래쪽이 없으면(1명부터) 감점 없음
+});
+
+test('story 게임은 2명 이상 검색의 1~3등 역할 후보에서 빠지고 목록에는 남는다 · 채울 때도 story가 아닌 게임 먼저', () => {
+  const story = mk({ solo_mode: 'story', max_players: 4, current_players: 100000, review_total: 300, review_percent: 95, release_date: day(3) }); // 1등·신작·숨은 명작 조건을 다 갖춤
+  const others = filler(6);
+  const r = rankFind([story, ...others], Q4, NO_TAGS, NOW);
+  assert.ok(ids(r).includes(story.id));
+  assert.ok(!ids(r).slice(0, 3).includes(story.id));
+  assert.deepEqual(r.roles, ['best', null, null]);
+  // 1명 검색이면 역할 후보
+  const r1 = rankFind([story, ...others], { ...Q4, n: 1 }, NO_TAGS, NOW);
+  assert.equal(r1.games[0].id, story.id);
+  // 채울 때: story가 점수상 앞서도 story가 아닌 게임이 먼저
+  const s2 = mk({ solo_mode: 'story', max_players: 4, review_total: 100000, review_percent: 99, current_players: 100000 });
+  const r2 = rankFind([s2, ...others], { ...Q4, how: null }, NO_TAGS, NOW);
+  assert.ok(!r2.games.slice(0, 3).some((g) => g.id === s2.id));
+});
+
+test('인원 곡선: 서로 붙기·파티는 감점이 작고, 그 외는 조금 더 크다 / 최대 인원을 모르면 0.5', () => {
+  const at = (max, how) => fitBreakdown(mk({ max_players: max, has_online_coop: true }), { ...EMPTY_QUERY, n: 4, how }, NO_TAGS).players;
+  for (const how of ['pvp', 'party']) {
+    assert.deepEqual([4, 6, 8, 9].map((m) => at(m, how)), [1.0, 0.95, 0.9, 0.75]);
+  }
+  for (const how of ['coop', 'brain', 'any', null]) {
+    assert.deepEqual([4, 6, 8, 9].map((m) => at(m, how)), [1.0, 0.9, 0.8, 0.65]);
+  }
+  assert.equal(at(5, 'pvp'), 0.95);
+  assert.equal(at(3, 'pvp'), 0);
+  assert.equal(fitBreakdown(mk({ max_players: undefined }), { ...EMPTY_QUERY, n: 4 }, NO_TAGS).players, 0.5);
+});

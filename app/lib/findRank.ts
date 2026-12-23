@@ -1,7 +1,7 @@
 // /find 순위 — 정렬(abSearch.sortGames) 위에 1~3등 역할·장르 섞기·결과 중간 줄·조건 없는 묶음을 얹는다
 // 점수·자격 심사는 abSearch(fitRows), 숫자는 전부 findConst.ts. 다른 곳(abSearch·peopleTotal·findConst)만 불러오는 순수 파일이라 테스트가 .ts를 바로 불러온다
 // "알아서 골라줘" 후보는 이 파일을 쓰지 않는다 — 역할과 장르 섞기 없이 sortGames(fit) 점수순만
-import { EMPTY_QUERY, fitRows, hasBarConditions, isRising, priceNow, reviewPercentOf, sortOf, sortGames, type AbCtx, type AbGame, type AbQuery, type FitRow } from './abSearch.ts';
+import { EMPTY_QUERY, fitRows, hasBarConditions, isRising, isSoloStory, priceNow, reviewPercentOf, sortOf, sortGames, wantsGroup, type AbCtx, type AbGame, type AbQuery, type FitRow } from './abSearch.ts';
 import { BUNDLE_COUNT, HERO_SLOTS, MIX, ROLES, STRIP } from './findConst.ts';
 import { PEOPLE_WORD, peopleTotal } from './peopleTotal.ts';
 
@@ -58,7 +58,8 @@ export function rankFind(list: AbGame[], q: AbQuery, ctx: AbCtx, now: Date = new
   let top: FitRow[] = [];
   if (useRoles) {
     const used = new Set<FitRow>();
-    const eligible = (r: FitRow) => r.qualified && (!chosenN || r.players >= ROLES.minPlayersFit);
+    const group = wantsGroup(q); // 2명 이상이면 혼자 하는 게임(story)은 역할 후보에서 뺀다
+    const eligible = (r: FitRow) => r.qualified && (!chosenN || r.players >= ROLES.minPlayersFit) && !(group && isSoloStory(r.g));
     const test: Record<RoleKey, (r: FitRow) => boolean> = { best: () => true, rising: (r) => isRising(r.g, now), gem: (r) => isHiddenGem(r.g) };
     for (const k of ROLE_ORDER) {
       const r = rows.find((x) => !used.has(x) && eligible(x) && test[k](x)) ?? null;
@@ -66,7 +67,8 @@ export function rankFind(list: AbGame[], q: AbQuery, ctx: AbCtx, now: Date = new
       picked.push(r);
     }
     // 맞는 게임이 없는 역할은 라벨 없이 점수 다음 게임으로
-    const rest = rows.filter((x) => !used.has(x));
+    const left = rows.filter((x) => !used.has(x));
+    const rest = group ? [...left.filter((x) => !isSoloStory(x.g)), ...left.filter((x) => isSoloStory(x.g))] : left; // 채울 때도 story가 아닌 게임을 먼저
     let next = 0;
     top = picked.map((r, i) => {
       if (r) { roles[i] = ROLE_ORDER[i]; return r; }

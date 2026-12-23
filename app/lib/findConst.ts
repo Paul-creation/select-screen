@@ -15,14 +15,14 @@ export const FIT = {
   bucket: 0.02,    // total을 이 폭의 구간으로 묶어 구간 안에서 날짜 기준으로 섞는다 (같은 날엔 같은 순서)
 } as const;
 
-// 인원 곡선 — 고른 인원 n에 대한 게임의 최대 인원
+// 인원 곡선 — 고른 인원 n에 대한 게임의 최대 인원. 서로 붙기·파티는 큰 게임을 덜 깎는다
+export type PlayersCurve = { exact: number; near: number; wide: number; far: number };
+export const FIT_CURVE_VERSUS: PlayersCurve = { exact: 1.0, near: 0.95, wide: 0.9, far: 0.75 };  // 서로 붙기·파티
+export const FIT_CURVE_OTHER: PlayersCurve = { exact: 1.0, near: 0.9, wide: 0.8, far: 0.65 };    // 그 외 (같이 깨기·머리 맞대기·아무거나·방식 없음)
 export const FIT_PLAYERS = {
   none: 0.5,          // 인원을 안 골랐을 때 (모든 게임 같음)
-  exact: 1.0,         // 최대 = n
-  near: 0.85,         // n < 최대 ≤ n + nearSpan
-  nearSpan: 2,
-  wide: 0.7,          // 최대 ≤ 2n
-  far: 0.5,           // 그보다 크거나 최대 인원을 모를 때
+  unknown: 0.5,       // 게임의 최대 인원을 모를 때
+  nearSpan: 2,        // 최대 = n + 1~nearSpan 이면 near, 최대 ≤ 2n 이면 wide, 그보다 크면 far
   localOnlyMul: 0.5,  // 온라인 협동 없이 로컬 협동만 있으면 곱한다
   soloStory: 1.0,     // n = 1: 혼자 해도 충분(solo_mode story)
   soloPossible: 0.7,  // n = 1: 혼자 가능(possible 또는 solo_playable)
@@ -31,6 +31,9 @@ export const FIT_PLAYERS = {
   rangeLo: 0.4,       // 범위: lo 기준 곡선의 몫
   rangeMaxN: 8,
 } as const;
+
+// 혼자 하는 게임(solo_mode story) — 2명 이상(범위면 아래쪽이 2명 이상)을 골랐을 때 인원 점수에 곱하고, 1~3등 역할 후보에서 뺀다 (목록에는 그대로)
+export const FIT_SOLO = { minN: 2, storyMul: 0.8 } as const;
 
 // 방식 — 협동은 온라인 1.0·로컬만 0.4, 대전 1.0, 파티·머리 맞대기는 근거(장르·테마·태그·활동) 1개 0.6·2개 이상 1.0
 export const FIT_HOW = { none: 0.5, onlineCoop: 1.0, localOnly: 0.4, pvp: 1.0, oneReason: 0.6, manyReasons: 1.0 } as const;
