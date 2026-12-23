@@ -1,0 +1,195 @@
+/* 겨울 세일 기획전 — 시안: docs/design/WinterMain.dc.html(메인), WinterSale.dc.html(전용 페이지)
+   색·글꼴은 brand-tokens.css 토큰. 겨울 전용 색(얼음·밤하늘 파랑)은 아래 .wt-vars 안에서만 정의하고 이 기능 밖에서는 쓰지 않는다.
+   움직임은 transform·opacity 위주. 휴대폰(767px 이하)은 눈송이 절반. prefers-reduced-motion이면 눈·서리·전환을 모두 멈춘다 */
+
+.wt-vars {
+  --wt-night: #17212F;      /* 배너 바탕 */
+  --wt-night-line: #34465F; /* 배너 테두리 */
+  --wt-ice: #DCE9FF;        /* 눈·버튼 */
+  --wt-ice-2: #BCD5FF;      /* 배너 서리·라벨 */
+  --wt-ice-3: #CFE1FF;      /* 카드 서리 */
+  --wt-ice-text: #D3DCEA;   /* 배너 설명 */
+  --wt-cover: rgba(23, 35, 54, .98); /* 표지를 덮는 얼음색 */
+  --wt-say: #F4F8FF;        /* 코멘트 글씨 */
+  --wt-thaw: #1D2C42;       /* 들어올 때 전환 바탕 */
+  --wt-sale: #FF7A70;       /* 할인율·종료 시각 */
+}
+
+/* ---------- 눈 ---------- */
+@keyframes wt-fall { from { transform: translate(0, -40px) rotate(0); } 50% { transform: translate(16px, calc(var(--drop) / 2)) rotate(90deg); } to { transform: translate(-6px, var(--drop)) rotate(180deg); } }
+.wt-snow { position: absolute; top: 0; left: 0; right: 0; overflow: hidden; pointer-events: none; }
+.wt-flake { position: absolute; top: 0; will-change: transform; animation: wt-fall linear infinite; }
+.wt-flake-dot { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--wt-ice); }
+.wt-flake svg { display: block; width: 100%; height: 100%; }
+@media (max-width: 767px) { .wt-flake:nth-child(even) { display: none; } } /* 휴대폰은 눈송이 절반 */
+
+/* ---------- 메인 히어로 (세일 기간) ---------- */
+.mn-hero.wt-hero { padding-top: 230px; }
+.wt-hero .mn-hero-media video { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; filter: brightness(0.7) saturate(0.85); opacity: 0; transition: opacity .6s; }
+.wt-hero .mn-hero-media video.is-live { opacity: 1; }
+.wt-hero .mn-hero-media img { position: absolute; inset: 0; }
+.wt-hero-eyebrow { margin: 0; font-size: 15px; font-weight: 700; color: var(--brand-ink); text-shadow: 0 2px 16px rgba(0, 0, 0, .5); }
+.wt-hero-link { font-size: 16px; font-weight: 800; color: var(--brand-ink); text-decoration: none; }
+.wt-hero-link:hover { color: #A9C4FF; }
+.wt-hero-link:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 4px; border-radius: 4px; }
+.wt-hero-credit { position: absolute; right: 24px; bottom: 140px; z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 4px; background: rgba(20, 19, 17, .7); color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: none; }
+.wt-hero-credit:hover { color: #fff; }
+.wt-hero-credit svg { display: block; flex: none; }
+.wt-hero .mn-intro { gap: 18px; }
+@media (max-width: 767px) {
+  .mn-hero.wt-hero { padding-top: calc(var(--header-h) + 28px); }
+  .wt-hero-credit { display: none; }
+}
+
+/* 로그인 사용자: 멘트 아래 세일 한 줄 */
+.wt-member-line { margin: 20px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px 16px; font-size: 16px; font-weight: 600; color: var(--ink-nav); text-align: center; word-break: keep-all; }
+.wt-member-line b { font-weight: 800; color: var(--ink); }
+@media (max-width: 767px) { .wt-member-line { font-size: 15px; margin-top: 14px; } }
+
+/* ---------- 메인 배너 ---------- */
+.wt-banner-sec { margin-bottom: var(--sec-gap); }
+@media (min-width: 768px) { .mn-page .mn-wrap > .wt-banner-sec { margin-bottom: 88px; } }
+.wt-banner { position: relative; display: block; overflow: hidden; background: var(--wt-night); border: 1px solid var(--wt-night-line); border-radius: 8px; text-decoration: none; color: var(--ink); }
+.wt-banner:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 4px; }
+.wt-frost { position: absolute; pointer-events: none; opacity: .6; transition: transform .7s cubic-bezier(.2, .7, .2, 1), opacity .7s; }
+.wt-frost svg { display: block; width: 100%; }
+.wt-banner .wt-frost-a { top: 0; right: 0; width: 330px; transform-origin: 100% 0; }
+.wt-banner .wt-frost-b { bottom: 0; left: 46%; width: 170px; transform-origin: 0 100%; }
+.wt-banner:hover .wt-frost, .wt-banner:focus-visible .wt-frost { transform: scale(1.35); opacity: .95; }
+.wt-banner .wt-snow { height: 260px; --drop: 300px; }
+.wt-banner-body { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px; padding: 44px 40px; }
+.wt-banner-text { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.wt-banner-label { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: var(--wt-ice-2); }
+.wt-banner-label svg { display: block; width: 20px; height: 20px; }
+.wt-banner-title { font-size: 36px; line-height: 1.2; font-weight: 900; letter-spacing: -0.03em; }
+.wt-banner-desc { font-size: 16px; line-height: 1.55; font-weight: 500; color: var(--wt-ice-text); }
+.wt-banner-side { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.wt-cap-wrap { position: relative; display: block; width: 68px; aspect-ratio: 2 / 3; border-radius: 4px; background: var(--surface); border: 1px solid rgba(220, 233, 255, .22); }
+.wt-cap-wrap .wt-cap-img { position: absolute; inset: 0; overflow: hidden; border-radius: 3px; }
+.wt-cap-wrap img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wt-cap { position: absolute; top: -8px; left: -4px; width: calc(100% + 8px); display: block; pointer-events: none; }
+.wt-banner-go { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; margin-left: 12px; border-radius: 8px; background: var(--wt-ice); color: var(--wt-night); font-size: 16px; font-weight: 800; transition: transform .3s; }
+.wt-banner:hover .wt-banner-go { transform: translateX(6px); }
+@media (max-width: 767px) {
+  .wt-banner-body { padding: 28px 20px; gap: 20px; }
+  .wt-banner-title { font-size: 28px; }
+  .wt-banner-side { gap: 8px; }
+  .wt-cap-wrap { width: 52px; }
+  .wt-banner-go { margin-left: 0; width: 100%; justify-content: center; }
+  .wt-banner .wt-frost-a { width: 220px; }
+}
+
+/* ---------- 메인 3단 리스트의 겨울 세일 칸 ---------- */
+.wt-rank-off { font-family: var(--font-num); font-weight: var(--num-weight); letter-spacing: var(--num-ls); color: var(--wt-sale); }
+
+.wt-rank-sub { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* 데스크톱: 겨울 세일 칸만 살짝 띄우고 네 모서리에 괄호 (시안 ④) */
+@media (min-width: 768px) {
+  .wt-col { position: relative; padding: 18px; margin: -18px; background: #1A1916; border-radius: 4px; }
+  .wt-col::after { content: ""; position: absolute; inset: -8px; pointer-events: none;
+    background: linear-gradient(var(--brand), var(--brand)) top left / 18px 3px no-repeat, linear-gradient(var(--brand), var(--brand)) top left / 3px 18px no-repeat,
+      linear-gradient(var(--brand), var(--brand)) top right / 18px 3px no-repeat, linear-gradient(var(--brand), var(--brand)) top right / 3px 18px no-repeat,
+      linear-gradient(var(--brand), var(--brand)) bottom left / 18px 3px no-repeat, linear-gradient(var(--brand), var(--brand)) bottom left / 3px 18px no-repeat,
+      linear-gradient(var(--brand), var(--brand)) bottom right / 18px 3px no-repeat, linear-gradient(var(--brand), var(--brand)) bottom right / 3px 18px no-repeat; }
+}
+
+/* ---------- 전용 페이지 ---------- */
+.wt-page { position: relative; }
+.wt-page .wt-snow { height: 620px; --drop: 660px; z-index: 0; }
+.wt-page-inner { position: relative; z-index: 1; padding-top: 72px; display: flex; flex-direction: column; gap: 56px; }
+.wt-top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 48px; }
+.wt-top-text { flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.wt-top-eyebrow, .wt-hero-eyebrow { letter-spacing: 0; word-spacing: .1em; }
+.wt-top-eyebrow { margin: 0; font-size: 15px; font-weight: 700; color: var(--brand-ink); }
+.wt-top-h1 { margin: 0; font-size: 52px; font-weight: 900; letter-spacing: -0.035em; line-height: 1.15; word-break: keep-all; }
+.wt-top-sub { margin: 0; max-width: 560px; font-size: 18px; line-height: 1.65; font-weight: 500; color: var(--ink-nav); word-break: keep-all; }
+.wt-top-media { flex: 1 1 400px; min-width: 0; padding: 8px; }
+.wt-trailer { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--surface); border-radius: 4px; aspect-ratio: 16 / 9; overflow: hidden; cursor: pointer; font: inherit; color: inherit; }
+.wt-trailer:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 4px; }
+.wt-trailer img, .wt-trailer video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.wt-trailer video { opacity: 0; transition: opacity .6s; }
+.wt-trailer video.is-live { opacity: 1; }
+.wt-trailer-play { position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(20, 19, 17, .7); border: 1px solid rgba(244, 241, 234, .3); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.wt-trailer-name { position: absolute; left: 0; bottom: 0; padding: 14px; font-size: 14px; font-weight: 700; color: var(--ink); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); pointer-events: none; }
+.wt-trailer-link { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--brand-ink); text-decoration: none; }
+
+.wt-tabs { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.wt-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; font-family: inherit; font-size: 15px; font-weight: 700; border-radius: 4px; cursor: pointer; color: var(--ink-nav); background: var(--surface); border: 1px solid var(--line-strong); }
+.wt-tab[aria-pressed="true"] { color: var(--bg-top); background: var(--ink); border-color: var(--ink); }
+.wt-tab:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 2px; }
+.wt-tab-n { font-family: var(--font-num); font-weight: var(--num-weight); font-size: 14px; letter-spacing: var(--num-ls); opacity: .7; }
+
+.wt-sec { display: flex; flex-direction: column; gap: 24px; }
+.wt-sec-head h2 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -0.03em; }
+.wt-sec-head p { margin: 6px 0 0; font-size: 15px; color: var(--ink-muted); }
+.wt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 40px 24px; }
+
+.wt-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; text-decoration: none; color: var(--ink); }
+.wt-card:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 6px; border-radius: 4px; }
+.wt-cv { position: relative; display: block; border-radius: 4px; overflow: hidden; background: var(--surface); }
+.wt-cv-img { display: block; width: 100%; aspect-ratio: 460 / 215; object-fit: cover; }
+.wt-cv-empty { display: flex; align-items: flex-end; box-sizing: border-box; width: 100%; aspect-ratio: 460 / 215; padding: 16px; font-size: 24px; line-height: 1.2; font-weight: 900; letter-spacing: -0.02em; }
+.wt-ov { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px 44px; background: var(--wt-cover); opacity: 0; transition: opacity .3s; pointer-events: none; --drop: 230px; }
+.wt-gf { position: absolute; width: 36%; transform: scale(.35); opacity: 0; transition: transform .8s cubic-bezier(.2, .7, .2, 1), opacity .4s; }
+.wt-gf-a { top: 0; left: 0; transform-origin: 0 0; }
+.wt-gf-b { bottom: 0; right: 0; transform-origin: 100% 100%; }
+.wt-gs { position: absolute; top: 0; border-radius: 50%; background: var(--wt-ice); }
+.wt-say { position: relative; font-size: 21px; line-height: 1.4; font-weight: 800; text-align: center; text-wrap: balance; color: var(--wt-say); transform: translateY(14px); transition: transform .45s cubic-bezier(.2, .7, .2, 1) .08s; word-break: keep-all; }
+.wt-card:hover .wt-ov, .wt-card:focus-visible .wt-ov { opacity: 1; }
+.wt-card:hover .wt-gf, .wt-card:focus-visible .wt-gf { transform: scale(1); opacity: .75; }
+.wt-card:hover .wt-say, .wt-card:focus-visible .wt-say { transform: none; }
+.wt-card:hover .wt-gs, .wt-card:focus-visible .wt-gs { animation: wt-fall linear infinite; }
+.wt-name-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.wt-name { font-size: 17px; font-weight: 800; }
+.wt-players { font-size: 14px; color: var(--ink-muted); }
+.wt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wt-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.wt-off { font-family: var(--font-num); font-weight: var(--num-weight); letter-spacing: var(--num-ls); font-size: 17px; color: var(--wt-sale); }
+.wt-final { font-family: var(--font-num); font-weight: var(--num-weight); letter-spacing: var(--num-ls); font-size: 20px; font-variant-numeric: tabular-nums; }
+.wt-was { font-size: 13px; color: var(--ink-muted); }
+.wt-nosale { font-size: 13px; color: var(--ink-muted); }
+
+/* 호버가 없는 기기: 코멘트를 표지 아래에 항상 보인다 */
+@media (hover: none) {
+  .wt-ov { position: static; opacity: 1; background: none; padding: 12px 0 0; justify-content: flex-start; }
+  .wt-gf, .wt-gs { display: none; }
+  .wt-say { transform: none; text-align: left; font-size: 17px; }
+}
+
+.wt-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.wt-foot-text { font-size: 16px; font-weight: 700; }
+.wt-foot-text b { font-family: var(--font-num); font-weight: var(--num-weight); letter-spacing: var(--num-ls); color: var(--wt-sale); }
+.wt-foot-link { font-size: 15px; font-weight: 800; color: var(--brand-ink); text-decoration: none; }
+
+/* 들어올 때 얼음이 가운데부터 녹는 전환(1.8초) — 클릭을 막지 않고, CSS 애니메이션이 스스로 끝나서 JS가 실패해도 화면을 가리지 않는다 */
+@property --hole { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+@keyframes wt-thaw { from { --hole: -25%; opacity: 1; } 22% { --hole: -25%; opacity: 1; animation-timing-function: cubic-bezier(.45, .05, .7, .75); } 85% { opacity: 1; } to { --hole: 110%; opacity: 0; } }
+@keyframes wt-grow { from { transform: scale(1.18); } 25% { transform: scale(1); } to { transform: scale(1.12); } }
+@keyframes wt-rise { from { opacity: 0; transform: translateY(28px); } }
+.wt-thaw { position: fixed; inset: 0; z-index: 10; opacity: 0; pointer-events: none; overflow: hidden; background: var(--wt-thaw);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, transparent var(--hole), #000 calc(var(--hole) + 25%)); mask-image: radial-gradient(ellipse at 50% 45%, transparent var(--hole), #000 calc(var(--hole) + 25%));
+  animation: wt-thaw 1.8s linear both; }
+html[data-wt-seen] .wt-thaw { display: none; }
+.wt-thaw img { display: block; width: 100%; height: 100%; object-fit: cover; animation: wt-grow 1.8s ease-out both; }
+.wt-r1, .wt-r2, .wt-r3 { animation: wt-rise .8s cubic-bezier(.2, .7, .2, 1) .75s backwards; }
+.wt-r2 { animation-delay: .9s; }
+.wt-r3 { animation-delay: 1.05s; }
+
+@media (max-width: 767px) {
+  .wt-page-inner { padding-top: 16px; }
+  .wt-top { gap: 28px; }
+  .wt-top-h1 { font-size: 36px; }
+  .wt-top-sub { font-size: 16px; }
+  .wt-page-inner { gap: 40px; }
+  .wt-sec-head h2 { font-size: 24px; }
+  .wt-grid { gap: 32px 16px; }
+  .wt-foot { padding: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-flake, .wt-gs, .wt-thaw, .wt-thaw img, .wt-r1, .wt-r2, .wt-r3 { animation: none !important; }
+  .wt-thaw { display: none; }
+  .wt-frost, .wt-gf, .wt-say, .wt-ov, .wt-banner-go { transition: none; }
+  .wt-hero .mn-hero-media video, .wt-trailer video { transition: none; }
+}
+.wt-trailer-wrap { display: flex; flex-direction: column; }

@@ -8,6 +8,9 @@ import { getStreamerTheme } from '../../lib/streamerTheme';
 import { getHomeCurators } from '../../lib/curators';
 import { getPeopleRecs, getHomeExcludedIds } from '../../lib/peopleRecs';
 import { getCovers, getHeroFeatured, getHomeLists } from '../../lib/homeMain';
+import { getWinterData } from '../../lib/winterSaleData';
+import { toWinterHome } from '../../lib/winterSaleBuild';
+import { isWinterSaleActive } from '../../lib/winterSale';
 import heroLinesData from '../../../docs/design/hero-lines.json';
 
 // 메인 화면 서버 부분 — app/page.tsx(방문자)와 app/home-member/page.tsx(로그인 사용자, proxy.ts가 / 요청을 이쪽으로 다시 써 준다)가 같이 쓴다
@@ -39,7 +42,9 @@ export default async function HomePage({ member = false }: { member?: boolean })
 
   // 인원별 추천 — 순위 섹션에 나오는 게임(모든 탭 10위까지)과 겹치는 건 뺀다. 실패하면 줄만 빠짐
   const hotShown = [...new Set(hot.tabs.flatMap((t) => t.items.map((i) => i.id)))];
-  const [peopleRecs, hero, homeExcluded, curators, lists, streamerTheme] = await Promise.all([
+  // 겨울 세일 기획전(components/winter) — 기간 중에만 읽는다. 종료 시각은 lib/winterSale 한 곳. 읽지 못하면 평소 메인 그대로
+  const winterOn = isWinterSaleActive();
+  const [peopleRecs, hero, homeExcluded, curators, lists, streamerTheme, winterData] = await Promise.all([
     getPeopleRecs(hotShown).catch(() => null),
     member ? null : getHeroFeatured(hotAllIds).catch(() => null),
     member ? getHomeExcludedIds().catch(() => [] as string[]) : ([] as string[]), // 개인 추천에서 뺄 게임 — 로그인 전용
@@ -47,7 +52,9 @@ export default async function HomePage({ member = false }: { member?: boolean })
     getHomeLists((hotTabs.find((t) => t.key === 'friends') ?? hotTabs.find((t) => t.key === 'all'))?.items ?? []),
     // 스트리머 협동은 조건에 맞는 게임 전부 (가로 스크롤 줄)
     getStreamerTheme().catch(() => null),
+    winterOn ? getWinterData().catch(() => null) : null,
   ]);
+  const winter = winterData && winterData.games.length > 0 ? toWinterHome(winterData) : null;
 
   // 인원별 추천 카드에 세로 표지를 덧붙인다 (카드 조회에는 없는 칸 — 못 읽으면 가로 이미지로 대체)
   if (peopleRecs) {
@@ -62,8 +69,10 @@ export default async function HomePage({ member = false }: { member?: boolean })
         member={member}
         peopleReady={!!peopleRecs}
         firstSection={<HomeFirstSection peopleRecs={peopleRecs} member={member} homeExcluded={homeExcluded} />}
-        sections={lists ? <HomeSections lists={lists} popularPosts={popularPosts} streamerTheme={streamerTheme} curators={curators} /> : undefined}
+        sections={lists ? <HomeSections lists={lists} popularPosts={popularPosts} streamerTheme={streamerTheme} curators={curators} winter={winter} winterOn={winterOn} /> : undefined}
         hero={hero}
+        winter={winter}
+        winterOn={winterOn && !!winter}
         heroLines={member ? heroLinesData.lines : []}
       />
     </main>

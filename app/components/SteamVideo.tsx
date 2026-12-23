@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import GameImage from './GameImage';
+import { attachHls } from '../lib/hlsPlay';
 
 // 스팀 상점 공식 트레일러(HLS .m3u8) 재생. 스팀은 이제 mp4 없이 HLS·DASH만 줌
 // - 처음엔 게임 사진 + 재생 버튼만 (영상 파일은 누를 때 받음)
@@ -18,24 +19,7 @@ export default function SteamVideo({ url, title, fallbackImage, fetchPriority, a
   useEffect(() => {
     const video = videoRef.current;
     if (!playing || !video) return;
-    if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = url;
-      video.play().catch(() => {});
-      return;
-    }
-    let hls: { destroy: () => void } | null = null;
-    let cancelled = false;
-    import('hls.js').then(({ default: Hls }) => {
-      if (cancelled) return;
-      if (!Hls.isSupported()) return setFailed(true);
-      const h = new Hls();
-      hls = h;
-      h.on(Hls.Events.ERROR, (_e, data) => { if (data.fatal) setFailed(true); });
-      h.loadSource(url);
-      h.attachMedia(video);
-      h.on(Hls.Events.MANIFEST_PARSED, () => { video.play().catch(() => {}); });
-    }).catch(() => setFailed(true));
-    return () => { cancelled = true; hls?.destroy(); };
+    return attachHls(video, url, { onFail: () => setFailed(true) });
   }, [playing, url]);
 
   const box: CSSProperties = {
