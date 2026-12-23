@@ -1,0 +1,10 @@
+alter table public.curators add column if not exists layout text not null default 'archive';
+alter table public.curators drop constraint if exists curators_layout_check;
+alter table public.curators add constraint curators_layout_check check (layout in ('archive', 'magazine'));
+alter table public.curator_posts add column if not exists section text;
+alter table public.curator_posts drop constraint if exists curator_posts_section_check;
+alter table public.curator_posts add constraint curator_posts_section_check check (section is null or section in ('new', 'sale', 'record'));
+alter table public.curator_posts add column if not exists release_date date;
+alter table public.curator_posts add column if not exists release_label text;
+grant select (show_news, layout) on public.curators to anon, authenticated;
+notify pgrst, 'reload schema';

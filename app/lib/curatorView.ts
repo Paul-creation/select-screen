@@ -1,6 +1,6 @@
 // 계정 프로필 페이지의 순수 계산 — 게시물별 묶기, 날짜 글자, 게임 전체 보기의 필터·정렬 (화면·테스트 공용)
 // game_id가 null이고 post_type이 'news'인 행 = 게임 없이 게시물만 저장한 뉴스 (게임 카드 대신 뉴스 카드로 그린다)
-export type PostRow = { id: string; game_id: string | null; post_url: string; post_type: 'single' | 'collection' | 'news'; post_title?: string | null; posted_at: string; position?: number | null; collection_intro?: string | null; item_note?: string | null };
+export type PostRow = { id: string; game_id: string | null; post_url: string; post_type: 'single' | 'collection' | 'news'; post_title?: string | null; posted_at: string; position?: number | null; collection_intro?: string | null; item_note?: string | null; section?: string | null; release_date?: string | null; release_label?: string | null };
 // postType: post_type 기준(한 게시물 안에 collection 행이 하나라도 있으면 collection). titled: post_title이 실제로 있는지(없으면 title은 게임 이름·"게임 N개 모음" 대체값)
 export type PostSection = { key: string; url: string; postedAt: string; title: string; titled: boolean; postType: 'single' | 'collection'; gameIds: string[]; intro: string; notes: Record<string, string> };
 export type GameEntry = { gameId: string; postedAt: string; posts: { id: string; url: string }[] };

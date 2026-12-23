@@ -14,7 +14,7 @@ import { CONSENT_GRANTED, isGranted, showsOnHome } from './curatorConsent';
 // 동의 전 계정은 DB(RLS)도 브라우저 키(anon)에게 숨긴다 → 관리자 미리보기만 서비스 키로 읽는다 (서버 전용, 관리자 확인을 마친 /c-preview에서만 includePending=true)
 const reader = (includePending: boolean) => (includePending ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!) : supabase);
 
-export type Curator = { id: string; handle: string; display_name: string; instagram_url: string; avatar_url: string | null; bio: string | null; show_news?: boolean };
+export type Curator = { id: string; handle: string; display_name: string; instagram_url: string; avatar_url: string | null; bio: string | null; show_news?: boolean; layout?: 'archive' | 'magazine' };
 export type CuratorPost = PostRow;
 
 // 게임을 소개한 계정 — 게시물 단위, posted_at 최신순
@@ -37,6 +37,9 @@ export async function getCurator(handle: string, includePending = false): Promis
     return (includePending ? base : base.eq('consent_status', CONSENT_GRANTED)).maybeSingle();
   };
   // show_news(뉴스 탭 공개 스위치)는 칸이 아직 없는 DB면 꺼진 것으로 본다
+  // layout(매거진형 여부)도 칸이 아직 없는 DB면 기본 'archive'
+  const withLayout = await q('id, handle, display_name, instagram_url, avatar_url, bio, consent_status, show_news, layout');
+  if (!withLayout.error) return withLayout.data as unknown as Curator | null;
   const withNews = await q('id, handle, display_name, instagram_url, avatar_url, bio, consent_status, show_news');
   if (!withNews.error) return withNews.data as unknown as Curator | null;
   const first = await q('id, handle, display_name, instagram_url, avatar_url, bio, consent_status');
@@ -49,6 +52,7 @@ export async function getCurator(handle: string, includePending = false): Promis
 export async function getCuratorPosts(curatorId: string, includePending = false): Promise<CuratorPost[]> {
   const q = (cols: string) => reader(includePending).from('curator_posts').select(cols).eq('curator_id', curatorId).order('posted_at', { ascending: false }).order('id');
   for (const cols of [
+    'id, game_id, post_url, post_type, post_title, posted_at, position, collection_intro, item_note, section, release_date, release_label',
     'id, game_id, post_url, post_type, post_title, posted_at, position, collection_intro, item_note',
     'id, game_id, post_url, post_type, post_title, posted_at, position, collection_intro',
     'id, game_id, post_url, post_type, post_title, posted_at',

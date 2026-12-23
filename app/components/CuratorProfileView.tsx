@@ -1,10 +1,12 @@
 import Image from 'next/image';
 import BackLink from './BackLink';
 import CuratorBody from './CuratorBody';
+import CuratorMagazine from './CuratorMagazine';
 import CopyLinkButton from './CopyLinkButton';
 import OutboundLink from './OutboundLink';
 import type { getCuratorProfile } from '../lib/curators';
 import { groupByPost, groupByGame, newsOf } from '../lib/curatorView';
+import { buildMagazine, upcomingByMonth } from '../lib/curatorMagazine';
 import { getPriceInfo } from '../lib/price';
 import { gameName } from '../lib/gameName';
 import { withSubjectJosa } from '../lib/josa';
@@ -25,11 +27,22 @@ export default function CuratorProfileView({ profile }: { profile: Profile }) {
   const entries = groupByGame(posts, visible);
   const news = newsOf(posts);
   const saleCount = games.filter((g) => (getPriceInfo(g)?.discount ?? 0) > 0).length;
-  const stats = [
-    { label: '소개한 게임', n: entries.length, sale: false },
-    { label: '게시물', n: sections.length + news.length, sale: false },
-    { label: '지금 할인 중', n: saleCount, sale: true },
-  ].filter((s) => s.n > 0);
+  // layout='magazine'이면 매거진형 본문과 숫자(게시물 / 출시 예정 게임 / 지금 할인 중). 그 외(기본 'archive')는 기존 화면 그대로
+  const magazine = curator.layout === 'magazine';
+  const now = new Date();
+  const mag = magazine ? buildMagazine(posts, byId, curator.show_news === true) : null;
+  const soonCount = mag ? upcomingByMonth(mag.calendar.dated, now).count + mag.calendar.labeled.reduce((n, l) => n + l.items.length, 0) : 0;
+  const stats = (mag
+    ? [
+        { label: '게시물', n: mag.items.length + mag.collections.length, sale: false },
+        { label: '출시 예정 게임', n: soonCount, sale: false },
+        { label: '지금 할인 중', n: saleCount, sale: true },
+      ]
+    : [
+        { label: '소개한 게임', n: entries.length, sale: false },
+        { label: '게시물', n: sections.length + news.length, sale: false },
+        { label: '지금 할인 중', n: saleCount, sale: true },
+      ]).filter((s) => s.n > 0);
   const bio = curator.bio?.trim();
   const name = curator.display_name;
 
@@ -65,7 +78,9 @@ export default function CuratorProfileView({ profile }: { profile: Profile }) {
           </dl>
         )}
       </header>
-      {entries.length === 0 && news.length === 0 ? <p className="tl-note">아직 연결된 게임이 없어요.</p> : <CuratorBody curator={curator.handle} games={byId} sections={sections} news={news} />}
+      {mag ? (
+        <CuratorMagazine curator={curator.handle} curatorName={name} posts={posts} games={byId} showNews={curator.show_news === true} nowIso={now.toISOString()} />
+      ) : entries.length === 0 && news.length === 0 ? <p className="tl-note">아직 연결된 게임이 없어요.</p> : <CuratorBody curator={curator.handle} games={byId} sections={sections} news={news} />}
       <p className="cv-foot">{withSubjectJosa(name)} 인스타그램에 올린 게시물을 모았어요. 소개 문구와 게시물의 권리는 {name}에 있어요.</p>
     </main>
   );

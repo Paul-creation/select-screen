@@ -45,12 +45,12 @@ const quoteSize = (t: string) => { const n = [...stripQuotes(t)].length; return 
 const collTitleSize = (t: string) => { const n = [...stripQuotes(t)].length; return n <= 24 ? 32 : n <= 34 ? 28 : 24; };
 
 // 스팀 가로 헤더(460:215)를 그대로 — 자르거나 흐리게 늘리지 않는다
-function Wide({ game, eager = false }: { game: Game; eager?: boolean }) {
+export function Wide({ game, eager = false }: { game: Game; eager?: boolean }) {
   return <FindPoster game={game} variant="wide" eager={eager} />;
 }
 
 // 가격 줄 — 출시 예정(데모 여부) / 무료 / 월 구독·판매처 / 할인 배지 + 가격 + 정가(있을 때만)
-function PriceLine({ game }: { game: Game }) {
+export function PriceLine({ game }: { game: Game }) {
   const price = getPriceInfo(game);
   if (isComingSoon(game)) return <span className="cg-soon">{comingSoonLabel(game)}{hasDemo(game) ? ' · 데모 있음' : ''}</span>;
   if (game.is_free) return <span className="cg-price"><b>무료</b></span>;
@@ -74,10 +74,10 @@ function InstaButton({ url, curator, gameId }: { url: string; curator: string; g
   );
 }
 
-type Card = { s: PostSection; ids: string[] };
+export type Card = { s: PostSection; ids: string[] };
 
 // 펼친 모음집 — 헤더(배지·제목·설명·요약 알약) + 게임 타일 4열 + 마지막 칸 "모음집 전체 보기"(게시물로)
-function CollectionOpen({ card, games, curator, latest }: { card: Card; games: Record<string, Game>; curator: string; latest: boolean }) {
+export function CollectionOpen({ card, games, curator, latest }: { card: Card; games: Record<string, Game>; curator: string; latest: boolean }) {
   const { s, ids } = card;
   const list = ids.map((id) => games[id]);
   const sale = list.filter((g) => (getPriceInfo(g)?.discount ?? 0) > 0 && !isComingSoon(g)).length;
@@ -120,7 +120,7 @@ function CollectionOpen({ card, games, curator, latest }: { card: Card; games: R
 }
 
 // 접힌 모음집 — 한 줄: 게임 N개 · 제목 · 미니 썸네일 4개 · 펼치기
-function CollectionRow({ card, games, onOpen }: { card: Card; games: Record<string, Game>; onOpen: () => void }) {
+export function CollectionRow({ card, games, onOpen }: { card: Card; games: Record<string, Game>; onOpen: () => void }) {
   const { s, ids } = card;
   return (
     <section className="cv-row">

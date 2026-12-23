@@ -23,7 +23,7 @@ export default function FindPoster({ game, variant, eager = false }: { game: any
   useEffect(() => {
     const img = ref.current;
     if (img?.complete && img.naturalWidth === 0) setFailed(true);
-  }, [vertical]);
+  }, [vertical, variant]);
   const loading = eager ? 'eager' : 'lazy';
 
   if (variant === 'vertical' && vertical && !failed) {
@@ -41,5 +41,5 @@ export default function FindPoster({ game, variant, eager = false }: { game: any
   }
   const src = failed ? stored : header;
   if (!src) return null;
-  return <img className="fp-img" src={src} alt="" loading={loading} decoding="async" onError={() => setFailed(true)} />;
+  return <img ref={ref} className="fp-img" src={src} alt="" loading={loading} decoding="async" onError={() => setFailed(true)} />;
 }
