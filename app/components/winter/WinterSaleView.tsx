@@ -8,6 +8,7 @@ import WinterWindow from './WinterWindow';
 import { WinterSky, WinterTown } from './WinterScenery';
 import ThawOverlay from './ThawOverlay';
 import { useWinterActive } from './useWinterActive';
+import { useFindStats } from '../../lib/useFindStats';
 import { WINTER_CATEGORIES, filterByCategory, kstMonthDay, winterEndLabel, type WinterCategoryKey } from '../../lib/winterSale';
 import type { WinterGame, WinterHomeSlide } from '../../lib/winterSaleBuild';
 import './winter.css';
@@ -37,9 +38,9 @@ function Price({ g }: { g: WinterGame }) {
   return <span className="wt-price"><b className="wt-final">{p.formattedFinal}</b><span className="wt-nosale">지금은 세일 안 함</span></span>;
 }
 
-function Card({ g }: { g: WinterGame }) {
+function Card({ g, rank }: { g: WinterGame; rank: number }) {
   return (
-    <GameLink href={`/games/${g.id}`} className="wt-card">
+    <GameLink href={`/games/${g.id}`} className="wt-card" data-stat-id={g.id} data-stat-rank={rank}>
       <span className="wt-cv">
         {g.image
           ? <GameImage src={g.image} alt="" className="wt-cv-img" loading="lazy" decoding="async" fallbackWidth={640} />
@@ -68,10 +69,13 @@ export default function WinterSaleView({ games, slides, priceDate, active }: { g
   const [tab, setTab] = useState<WinterCategoryKey | null>(null);
   const cats = WINTER_CATEGORIES.map((c) => ({ ...c, games: filterByCategory(games, c.key) })).filter((c) => c.games.length > 0);
   const shown = cats.filter((c) => !tab || c.key === tab);
+  // 노출·클릭 하루 합계의 등수 = 지금 화면의 카드 순서. 분류 탭을 오가도 게임마다 "보임"은 한 번
+  const order = new Map(shown.flatMap((c) => c.games).map((g, i) => [g.appid, i + 1]));
+  const { attach: statsRoot } = useFindStats('winter_sale', '', { sort: '', n: 0, how: '' });
   const checked = kstMonthDay(priceDate);
   const end = winterEndLabel();
   return (
-    <div className={`wt-page wt-vars${on ? ' wt-night' : ''}`}>
+    <div ref={statsRoot} className={`wt-page wt-vars${on ? ' wt-night' : ''}`}>
       {on && <ThawOverlay />}
       {on && <WinterSky />}
       <FrostDefs />
@@ -102,7 +106,7 @@ export default function WinterSaleView({ games, slides, priceDate, active }: { g
             {shown.map((c) => (
               <section key={c.key} className="wt-sec" aria-labelledby={`wt-sec-${c.key}`}>
                 <div className="wt-sec-head"><h2 id={`wt-sec-${c.key}`}>{c.label}</h2><p>{c.sub}</p></div>
-                <div className="wt-grid">{c.games.map((g) => <Card key={g.appid} g={g} />)}</div>
+                <div className="wt-grid">{c.games.map((g) => <Card key={g.appid} g={g} rank={order.get(g.appid)!} />)}</div>
               </section>
             ))}
           </>

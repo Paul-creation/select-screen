@@ -66,7 +66,7 @@
 - 로컬에서 /api/pick 등 AI 라우트를 확인할 때는 ANTHROPIC_API_KEY를 비운 채로 서버를 띄우거나 mock을 써서 실제 호출이 나가지 않게 한다. 실제 호출이 꼭 필요하면 먼저 물어본다.
 - AI 모델은 기본으로 Haiku를 쓰고, 웹 검색 도구는 꼭 필요할 때만 쓴다. 비용이 드는 작업은 실행 전에 예상 비용을 먼저 알려준다.
 - `price_history` 같은 기록 테이블의 데이터를 지우는 코드는 만들지 않는다. 필요하면 먼저 물어본다.
-  - 기록 테이블 삭제 금지의 예외 — 개인정보처리방침에 따른 post_reports·feedback 1년 경과분 삭제(`scripts/purge-old-records.mjs`), ip_hash 90일 경과분 비우기(`scripts/purge-ip-hash.mjs`). 그 외 삭제는 여전히 금지
+  - 기록 테이블 삭제 금지의 예외 — 개인정보처리방침에 따른 post_reports·feedback 1년 경과분 삭제(`scripts/purge-old-records.mjs`), ip_hash 90일 경과분 비우기(`scripts/purge-ip-hash.mjs`), find_stats 1년 경과분 삭제(`scripts/purge-old-records.mjs`). 그 외 삭제는 여전히 금지
   - 기록 테이블 삭제 금지의 예외 — `user_owned_games`는 스팀 상태의 사본(캐시)이라 동기화할 때 통째로 교체(삭제 후 다시 채움)해도 된다.
   - 기록 테이블 삭제 금지의 예외 — 회원 탈퇴 시 `users`와 그 하위 표(`on delete cascade`로 따라 지워지는 표) 삭제.
   - 기록 테이블 삭제 금지의 예외 — `used_openid_nonces`는 기록 테이블이 아니라 보안용 임시 표라, 하루 지난 행은 로그인 콜백이 지워도 된다.

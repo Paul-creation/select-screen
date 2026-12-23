@@ -42,7 +42,7 @@ const content = total === 0
 // 개인정보 정리 결과 (purge-ip-hash·purge-old-records가 오늘 남긴 수, 개인정보 없이 숫자만)
 const purge = readPurge();
 const purgeLine = purge
-  ? `🧹 개인정보 정리: IP 해시 ${purge.ipCleared ?? '-'}개 비움 · 신고 ${purge.reportsDeleted ?? '-'}개 · 의견함 ${purge.feedbackDeleted ?? '-'}개 삭제${purge.ipFailed || purge.recordsFailed ? ' ⚠️ 일부 실패 (Actions 로그 확인)' : ''}`
+  ? `🧹 개인정보 정리: IP 해시 ${purge.ipCleared ?? '-'}개 비움 · 신고 ${purge.reportsDeleted ?? '-'}개 · 의견함 ${purge.feedbackDeleted ?? '-'}개 · 검색 통계 ${purge.statsDeleted ?? '-'}줄 삭제${purge.ipFailed || purge.recordsFailed ? ' ⚠️ 일부 실패 (Actions 로그 확인)' : ''}`
   : '🧹 개인정보 정리: 오늘 기록 없음 (purge 단계가 안 돌았거나 실패)';
 // 가격 수집 결과 (fix-missing-prices·backfill-price-history-other가 오늘 남긴 수)
 const price = readPriceCheck();

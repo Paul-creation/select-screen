@@ -22,6 +22,7 @@ import { FIND_PAGE, HERO_SLOTS, STRIP } from '../../lib/findConst';
 import { findLead, findTitle } from '../../lib/findText';
 import { MAX_COMPARE, compareBlockReason } from '../../lib/compareRule';
 import { readPick, useComparePick, writePick } from '../../lib/compareStore';
+import { useFindStats } from '../../lib/useFindStats';
 import { gameName } from '../../lib/gameName';
 import '../home/ab/ab.css';
 import './find.css';
@@ -50,8 +51,9 @@ function useFindCompare(games: any[] | null) {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setNotice(''), 2500);
   };
+  // 새로 담았을 때만 true
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const toggle = (g: any) => {
+  const toggle = (g: any): boolean | void => {
     const now = readPick();
     if (now.includes(g.id)) { setNotice(''); writePick(now.filter((id) => id !== g.id), { source: 'find' }); return; }
     if (now.length >= MAX_COMPARE) return say(`최대 ${MAX_COMPARE}개까지 비교할 수 있어요`);
@@ -60,6 +62,7 @@ function useFindCompare(games: any[] | null) {
     if (reason) return say(reason);
     setNotice('');
     writePick([...now, g.id], { bump: true, meta: [{ id: g.id, name: gameName(g), thumb: g.cover_image_url || g.card_image_url }], source: 'find' });
+    return true;
   };
   return { ids, notice, toggle };
 }
@@ -133,7 +136,12 @@ export default function FindPage({ winterOn = false }: { winterOn?: boolean }) {
   };
 
   const onePerson = q.n != null && q.nTo == null ? q.n : null;
-  const cardEnv: CardEnv = { q, ctx, night, picked: compare.ids, onCompare: compare.toggle, n: onePerson };
+  // 노출·클릭 하루 합계 — 검색어는 보내지 않는다(condKey는 같은 조건인지 가리는 데만 쓰고 브라우저 밖으로 안 나간다)
+  const { attach: statsRoot, compared: statsCompared } = useFindStats('find', `${queryHref(q)}|${hideOwnedActive}`, { sort, n: onePerson ?? 0, how: q.how ?? '' });
+  const cardEnv: CardEnv = {
+    q, ctx, night, picked: compare.ids, n: onePerson, stats: !bundleMode,
+    onCompare: (g) => { if (compare.toggle(g)) statsCompared(g.id); },
+  };
   const hasFilters = chips.some((c) => !['who', 'how', 'kw'].includes(c.key) && !c.key.startsWith('g-'));
   const title = bundleMode ? '친구랑 할 게임 찾기' : findTitle(q, hasFilters);
   const heroLabeled = ranked ? ranked.roles.length === HERO_SLOTS && ranked.roles.every(Boolean) : false;
@@ -150,7 +158,7 @@ export default function FindPage({ winterOn = false }: { winterOn?: boolean }) {
   const gridGames = rest.slice(0, shown);
 
   return (
-    <div className={`fd-root wt-vars${night ? ' wt-page wt-night' : ''}`}>
+    <div ref={statsRoot} className={`fd-root wt-vars${night ? ' wt-page wt-night' : ''}`}>
       {night && <><FrostDefs /><WinterSky /></>}
       <div className={`ab-res mn-wrap fd${night ? ' fd-wt' : ''}`}>
         <header className="fd-top">

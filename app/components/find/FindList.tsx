@@ -26,6 +26,7 @@ export type CardEnv = {
   picked: string[];                  // 비교함에 담긴 id
   onCompare: (g: Game) => void;
   n: number | null;                  // 인원을 한 명수(2~5)로 골랐으면 그 수 — 1등에 "넷이 다 사면 …"
+  stats: boolean;                    // 노출·클릭을 기록하는 목록인가 (검색 결과만)
 };
 
 const WINTER_COMMENT = new Map(WINTER_GAMES.map((w) => [w.appid, w.comment]));
@@ -122,7 +123,8 @@ export function FindGameCard({ g, rank, variant, env, role = null, showRank = fa
   const price = getPriceInfo(g);
   const all = total && n != null ? peopleTotal(g, price?.final, n) : null;
   return (
-    <li className={`fd-hv fd-gc fd-gc-${variant}`}>
+    // data-stat-*: 노출·클릭 하루 합계(lib/useFindStats)가 읽는 값. 조건 없는 묶음(env.stats=false)에는 달지 않는다
+    <li className={`fd-hv fd-gc fd-gc-${variant}`} {...(env.stats ? { 'data-stat-id': g.id, 'data-stat-rank': rank, 'data-stat-role': role ?? '' } : {})}>
       <Brackets />
       {role && <span className="fd-role">{ROLE_LABEL[role]}</span>}
       <span className="fd-gc-img" aria-hidden="true">

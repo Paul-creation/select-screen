@@ -186,6 +186,29 @@ async function checkOutboundDb() {
     : bad(`${T} 마이그레이션에 RLS·revoke 문구가 없음`, 'enable row level security; revoke all ... from anon, authenticated; 추가');
 }
 
+// 검색 통계(find_stats): 브라우저 키(anon)로 읽기·쓰기·저장 함수 실행 차단
+async function checkFindStatsDb() {
+  const T = 'find_stats';
+  const migration = 'supabase/migrations/20261223100000_find_stats.sql';
+  const probe = await anon.from(T).select('day').limit(1);
+  if (probe.error?.code === '42P01' || /does not exist|schema cache/i.test(probe.error?.message || '')) note(`${T} 표 없음 — ${migration} 실행 전`);
+  else {
+    const fix = `revoke all on public.${T} from anon, authenticated; 실행`;
+    probe.error ? ok(`브라우저 키(anon)로 ${T} 읽기 차단됨`) : bad(`브라우저 키(anon)로 ${T}를 읽을 수 있음!`, fix);
+    // 없는 게임 번호라 권한이 열려 있어도 외래 키에 걸려 저장되지 않는다
+    const ins = await anon.from(T).insert({ day: '2000-01-01', place: '__security_test__', game_id: '00000000-0000-0000-0000-000000000000', rank: 1 });
+    if (ins.error?.code === '42501') ok(`브라우저 키(anon)로 ${T} 쓰기 차단됨`);
+    else if (ins.error) note(`브라우저 키(anon)로 ${T} 쓰기 시도 → 권한이 아닌 다른 이유로 실패 (${ins.error.message})`);
+    else { bad(`브라우저 키(anon)로 ${T}에 쓸 수 있음!`, fix); await admin.from(T).delete().eq('place', '__security_test__'); }
+    const rpc = await anon.rpc('log_find_stats', { p_day: '2000-01-01', p_rows: [] });
+    rpc.error?.code === '42501' ? ok('브라우저 키(anon)로 log_find_stats 실행 차단됨') : bad(`브라우저 키(anon)로 log_find_stats를 실행할 수 있음${rpc.error ? ` (${rpc.error.message})` : ''}`, 'revoke all on function public.log_find_stats(date, jsonb) from public, anon, authenticated; 실행');
+  }
+  const sql = read(migration);
+  /enable row level security/i.test(sql) && /revoke all on public\.find_stats from anon, authenticated/i.test(sql)
+    ? ok(`${T} 마이그레이션에 RLS 켜기·anon·authenticated 권한 회수가 있음`)
+    : bad(`${T} 마이그레이션에 RLS·revoke 문구가 없음`, 'enable row level security; revoke all ... from anon, authenticated; 추가');
+}
+
 // 보유 게임·nonce 표: 브라우저 키로 읽기·쓰기·교체 함수 실행 모두 차단
 async function checkOwnedDb() {
   for (const [table, col, row] of [
@@ -348,6 +371,7 @@ async function checkDb() {
   await checkOwnedDb();
   await checkCuratorQueueDb();
   await checkOutboundDb();
+  await checkFindStatsDb();
   await checkActivityReportsDb();
   await checkCuratorsDb();
   await checkStreamerDb();
