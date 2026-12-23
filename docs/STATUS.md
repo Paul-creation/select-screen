@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-12-23 (main 761ecd1)
+기준: 2026-12-23 (main e5ab4bb)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 12/23: fix/find-winter-hover — /find 겨울 호버 서리·눈·한마디를 세일 25개 게임에만 표시(winterComment, app/lib/winterSale.ts). 나머지는 표지 그대로(카드 올라감·테두리 색만), 호버 없는 기기에서는 DB 소개 두 줄까지. build·test 752개 통과
 - 12/23: feat/find-stats — /find 검색 결과 1~24등·/winter-sale 카드의 보임(절반 이상 1초)·눌림·비교를 하루 합계로 기록(find_stats·log_find_stats, SQL 실행 완료, 마이그레이션 20261223100000). 식별 값 저장 없음, /api/stats는 실서비스의 우리 사이트 요청만 저장(운영자·봇·프리뷰·로컬 제외). /admin '검색 통계' 탭, 1년 지난 합계는 purge-old-records가 삭제, 개인정보처리방침 공지·시행 2026-12-23. build·test 751개, security-check ✅158 ❌0. 실제 저장은 배포 뒤 관리자 탭에서 확인 필요
 - 12/23: feat/find-ranking — /find 순위·화면 개편. 순위: 잘 맞는 순 점수(인원 .45·품질 .25·방식 .20·인기 .10[current_players 로그], 숫자는 app/lib/findConst.ts 한곳), 자격 심사(스팀 리뷰 50개 미만·긍정 70% 미만은 뒤로, 비스팀 제외), 1~3등 역할(제일 잘 맞아·지금 뜨는 중·숨은 명작), 4등부터 장르 3연속 섞기, 2명 이상이면 solo_mode story 인원 ×0.8·역할 제외, 서로 붙기·파티 인원 곡선 완화, AI 후보 전체 읽기+25+5 탐색(fit-score-revamp에서 코드만 옮김, 그 브랜치는 머지·삭제 안 함), 정렬 버튼 5개(sort=recent는 주소만 유지), blurbOf U+FFFD 건너뜀. 화면: 문장 제목·가로 필터 칩·1~3등 카드(데스크톱 위아래 맞춤)·격자 3/2/1열·"다 사도 3만 원" 줄·조건 없는 묶음 3개·세일 기간 겨울 테마(docs/design/FindWinter.dc.html). 행·카드 전환 삭제(view 주소 무시). build·test 742개 통과
 - 12/23: feat/winter-more-games — /winter-sale 게임 16→25개(9개 추가, Frog Sqwad·KLETKA는 bulk-import로 DB 추가), 카테고리 "같이 지르는 공포" 신설(R.E.P.O. 이동), 휴대폰 탭 가로 스크롤. build·test 713개 통과
