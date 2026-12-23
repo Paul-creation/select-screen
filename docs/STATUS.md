@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-12-20 (main 4ad068c)
+기준: 2026-12-23 (main 5f8abde)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 12/23: feat/curator-magazine — 큐레이터 매거진형 레이아웃(curators.layout='magazine'일 때만, 'archive'는 그대로). 프로필 패널 아래 커버 스토리·출시 캘린더(가로 타임라인, D-day는 브라우저에서 오늘 기준 재계산, 시기만 발표된 게임)·섹션 칩·신작 발표/할인·무료/기록·소식/모음. 마이그레이션 20261223090000(layout, curator_posts.section·release_date·release_label, show_news·layout anon 컬럼 읽기 권한). 데이터 SQL은 사용자가 실행(gamecuration.kr). FindPoster 가로 이미지 hydration 전 오류 복구 수정. build·test 689개 통과
 - 12/20: feat/main-curators-redesign — 메인 "인스타에서 봤던 그 게임"을 모자이크 카드로 개편(Curators.tsx: 최근 소개 게임 3개 Steam 가로 이미지 큰 칸1+작은 칸2, 60px 프로필 걸침, 게임 N개 배지, 이름·@핸들·최근 소개, 하단 "아카이브 보기 →"·인스타그램 링크 분리, 호버 -4px, ≤640px 가로 스크롤 스냅). 큐레이터 선택·정렬 로직 그대로, getHomeCurators가 avatar_url·instagram_url도 읽고 표지 3장. 큐레이터 목록 페이지가 없어 "전체 보기"는 뺌. docs/design.md: "회색 보조 글씨 없음" 삭제, 보조 글씨 2단계(#C9C4B8·#A9A498, 대비 4.5:1 이상) 추가. build·test 682개 통과, 프리뷰 확인 후 머지
 - 12/20: feat/curator-news-posts — 게임 없이 저장되는 큐레이터 뉴스 게시물 지원(curator_posts.game_id null 허용·post_type 'news', 마이그레이션 20261220090000) + 큐레이터별 뉴스 탭 공개 스위치 curators.show_news(기본 false, 마이그레이션 20261220100000). 꺼져 있으면 뉴스 탭·?view=news(단일 소개로 이동)·프로필 게시물 숫자에서 제외. 켜려면 `update public.curators set show_news = true where handle = 'gamecuration.kr';` (동의 받은 뒤). 뉴스 8개 insert는 마이그레이션 실행 뒤 사용자가 실행. gamecuration.kr 12월 게시물 게임 14개 추가(curator-games.json). build·test 682개 통과
 - 12/20: feat/ai-pick-fallback-reason — '알아서 골라줘' fallback 이유를 ai_pick_log.fallback_reason에 저장(no_key·daily_cap·timeout·api_<상태코드>·no_text·truncated·few·parse·validate·error, SQL 실행 완료), 이유가 40자를 넘으면 검증 실패 대신 40자+"…"로 잘라 통과, max_tokens 400→600. 캐시에서 나간 응답은 이유를 남기지 않음. build·test 680개 통과
