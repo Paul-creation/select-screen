@@ -196,6 +196,7 @@
 - 메인 순서: 이벤트 배너(900px 미만에서는 한 줄 띠) → h1 → 설명 → 검색 → 인원 → 내 PC 바 → 인원별 추천 → 빠른 칩 3개 → 찜 추천 → 지금 뜨는 게임 → 이번주의 게임(h2 제목 + 이번 주 할인 마감 링크) → 스트리머 → 인기 게시물(기준 이상일 때만)
 
 ## 진행 중
+- SQL 실행 대기(사용자): feat/curator-magazine — 마이그레이션(layout·section·release_date·release_label·show_news/layout 읽기 권한) → gamecuration.kr 데이터 SQL 순서로 실행, 뒤이어 /api/admin/revalidate {"curators":["gamecuration.kr"]}. 그 전엔 아카이브 화면
 - 머지 후 확인 대기(사용자): fix/ai-pick-back-restore — 프로덕션 메인에서 알아서 골라줘 → 카드 상세 → 뒤로가기 시 같은 3장, ✕ 후 새로고침하면 평소 메인
 - 머지 후 확인 대기(사용자): feat/detail-curator-redesign — 프로덕션 상세 한눈에 보기(1440·375)와 /c/<handle> 단일·모음집 탭 모양
 - 머지 후 확인 대기(사용자): feat/staff-pick — select-screen.com에서 4명·빈 입력일 때 Big Walk 1번, 공포를 고르면 AI 3장, "다시 골라줘" 뒤 AI 3장, 375px 태그·브래킷. security-check에는 staff_picks 권한 점검이 없음(11/26 anon 읽기 차단은 따로 확인)
