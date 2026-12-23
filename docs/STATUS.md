@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-12-23 (main e5ab4bb)
+기준: 2026-12-23 (main f56d4b8)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 12/23: fix/og-logo — 공유 미리보기 이미지의 옛 J 상자를 공식 로고(public/select-screen_13.png)로 교체, 파일은 public/og-select-screen.png(site.ts OG_DEFAULT_IMAGE, 옛 og-default.png는 남김). 배경 캐시(scripts/insta/cache/wall.png)는 메인 폴더에 있음 — 지금 사이트에는 .mn-hero-bg가 없어 npm run og --refresh로는 다시 못 찍음. build·test 752개 통과
 - 12/23: fix/find-winter-hover — /find 겨울 호버 서리·눈·한마디를 세일 25개 게임에만 표시(winterComment, app/lib/winterSale.ts). 나머지는 표지 그대로(카드 올라감·테두리 색만), 호버 없는 기기에서는 DB 소개 두 줄까지. build·test 752개 통과
 - 12/23: feat/find-stats — /find 검색 결과 1~24등·/winter-sale 카드의 보임(절반 이상 1초)·눌림·비교를 하루 합계로 기록(find_stats·log_find_stats, SQL 실행 완료, 마이그레이션 20261223100000). 식별 값 저장 없음, /api/stats는 실서비스의 우리 사이트 요청만 저장(운영자·봇·프리뷰·로컬 제외). /admin '검색 통계' 탭, 1년 지난 합계는 purge-old-records가 삭제, 개인정보처리방침 공지·시행 2026-12-23. build·test 751개, security-check ✅158 ❌0. 실제 저장은 배포 뒤 관리자 탭에서 확인 필요
 - 12/23: feat/find-ranking — /find 순위·화면 개편. 순위: 잘 맞는 순 점수(인원 .45·품질 .25·방식 .20·인기 .10[current_players 로그], 숫자는 app/lib/findConst.ts 한곳), 자격 심사(스팀 리뷰 50개 미만·긍정 70% 미만은 뒤로, 비스팀 제외), 1~3등 역할(제일 잘 맞아·지금 뜨는 중·숨은 명작), 4등부터 장르 3연속 섞기, 2명 이상이면 solo_mode story 인원 ×0.8·역할 제외, 서로 붙기·파티 인원 곡선 완화, AI 후보 전체 읽기+25+5 탐색(fit-score-revamp에서 코드만 옮김, 그 브랜치는 머지·삭제 안 함), 정렬 버튼 5개(sort=recent는 주소만 유지), blurbOf U+FFFD 건너뜀. 화면: 문장 제목·가로 필터 칩·1~3등 카드(데스크톱 위아래 맞춤)·격자 3/2/1열·"다 사도 3만 원" 줄·조건 없는 묶음 3개·세일 기간 겨울 테마(docs/design/FindWinter.dc.html). 행·카드 전환 삭제(view 주소 무시). build·test 742개 통과
@@ -202,6 +203,7 @@
 - 메인 순서: 이벤트 배너(900px 미만에서는 한 줄 띠) → h1 → 설명 → 검색 → 인원 → 내 PC 바 → 인원별 추천 → 빠른 칩 3개 → 찜 추천 → 지금 뜨는 게임 → 이번주의 게임(h2 제목 + 이번 주 할인 마감 링크) → 스트리머 → 인기 게시물(기준 이상일 때만)
 
 ## 진행 중
+- 머지 후 확인 대기(사용자): fix/og-logo — 카카오 공유 디버거에서 초기화 후 카톡 미리보기에 새 이미지가 뜨는지
 - 머지 후 확인 대기(사용자): feat/find-stats — 프로덕션에서 운영자 로그인이 안 된 브라우저로 /find 검색·카드 클릭 뒤 /admin '검색 통계'에 숫자가 쌓이는지
 - SQL 실행 대기(사용자): We Were Here Forever(c7c6ca7f-8f69-4b32-b5ba-d8a23c459eab) 인원 2로 — update games set max_players = 2, party_max = 2 where id = 'c7c6ca7f-8f69-4b32-b5ba-d8a23c459eab';
 - 머지 후 확인 대기(사용자): feat/find-ranking — 프로덕션 /find?n=4&how=coop에서 1~3등 높이·역할 라벨, /find 묶음 3개
