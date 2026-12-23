@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-12-23 (main c9c54b9)
+기준: 2026-12-23 (main e07c70d)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 12/23: feat/find-ranking — /find 순위·화면 개편. 순위: 잘 맞는 순 점수(인원 .45·품질 .25·방식 .20·인기 .10[current_players 로그], 숫자는 app/lib/findConst.ts 한곳), 자격 심사(스팀 리뷰 50개 미만·긍정 70% 미만은 뒤로, 비스팀 제외), 1~3등 역할(제일 잘 맞아·지금 뜨는 중·숨은 명작), 4등부터 장르 3연속 섞기, 2명 이상이면 solo_mode story 인원 ×0.8·역할 제외, 서로 붙기·파티 인원 곡선 완화, AI 후보 전체 읽기+25+5 탐색(fit-score-revamp에서 코드만 옮김, 그 브랜치는 머지·삭제 안 함), 정렬 버튼 5개(sort=recent는 주소만 유지), blurbOf U+FFFD 건너뜀. 화면: 문장 제목·가로 필터 칩·1~3등 카드(데스크톱 위아래 맞춤)·격자 3/2/1열·"다 사도 3만 원" 줄·조건 없는 묶음 3개·세일 기간 겨울 테마(docs/design/FindWinter.dc.html). 행·카드 전환 삭제(view 주소 무시). build·test 742개 통과
 - 12/23: feat/winter-more-games — /winter-sale 게임 16→25개(9개 추가, Frog Sqwad·KLETKA는 bulk-import로 DB 추가), 카테고리 "같이 지르는 공포" 신설(R.E.P.O. 이동), 휴대폰 탭 가로 스크롤. build·test 713개 통과
 - 12/23: feat/winter-home — 겨울 테마를 메인 전체·/winter-sale 배경으로 확대(밤 풍경·눈 마을은 public/winter/night·town.svg 정적 파일, 세일 기간만, 푸터는 두 페이지에서 눈밭 색). 히어로 창틀 트레일러(hls 시작 화질·창 크기 상한), 오늘 몇 명이야?(현재가×인원 합계), 오늘 밤은 어떤 판?(Situations 복귀, 우정 파괴 대전·만 원으로 끝 추가, TOUR_HIDDEN 비움), 순위 칸 4개(1등 큰 이미지), 스트리머 큰1+작은4, 맨 아래 아직도 못 정했어?. 섹션 간격 64px. "많이 하는 게임"·/find "많이 하는 순"(sort=pop)은 lib/playerRank 한 함수(접속자순, 0명·리뷰 50 미만은 맨 뒤). 시안 docs/design/WinterMain2·WinterSale2.dc.html. 머지됨(+ 검색창 눈 폭·남색 토큰·가격 줄 정렬 수정). build·test 713개 통과
 - 12/23: feat/winter-sale — 스팀 겨울 세일 기획전(기간 ~2027-01-05 03:00 KST, 종료 시각은 app/lib/winterSale.ts 한 곳, 서버+브라우저 이중 확인). /winter-sale(revalidate 3600, 16개·카테고리 탭·카드 호버 서리·한 방문 1회 녹는 전환·종료 후 "끝났어요"), 메인 방문자 히어로 트레일러 차례 재생(767px 이하·데이터 절약·동작 줄이기는 정지 이미지, hlsPlay.ts로 SteamVideo와 hls 재생 공유)·로그인 사용자 세일 한 줄·배너(WinterBanner)·3단 리스트 "출시 예정"→"겨울 세일 게임". 게임 3개(WASD·Mimic Party·Winter Burrow) bulk-import --curator --apply로 추가+트레일러 채움(data/meta/winter-sale.json). 릴스 링크는 인스타 주소가 코드에 없어 뺌. 시안 docs/design/WinterMain·WinterSale.dc.html. build·test 703개 통과
@@ -199,6 +200,8 @@
 - 메인 순서: 이벤트 배너(900px 미만에서는 한 줄 띠) → h1 → 설명 → 검색 → 인원 → 내 PC 바 → 인원별 추천 → 빠른 칩 3개 → 찜 추천 → 지금 뜨는 게임 → 이번주의 게임(h2 제목 + 이번 주 할인 마감 링크) → 스트리머 → 인기 게시물(기준 이상일 때만)
 
 ## 진행 중
+- SQL 실행 대기(사용자): We Were Here Forever(c7c6ca7f-8f69-4b32-b5ba-d8a23c459eab) 인원 2로 — update games set max_players = 2, party_max = 2 where id = 'c7c6ca7f-8f69-4b32-b5ba-d8a23c459eab';
+- 머지 후 확인 대기(사용자): feat/find-ranking — 프로덕션 /find?n=4&how=coop에서 1~3등 높이·역할 라벨, /find 묶음 3개
 - 종료 뒤 정리(사용자): 2027-01-05 이후 feat/winter-sale 정리 여부 결정 — 메인은 자동 복귀, /winter-sale은 "끝났어요"로 남음. 인스타 계정 주소가 정해지면 "릴스로 보기" 링크 추가
 - SQL 실행 대기(사용자): feat/curator-magazine — 마이그레이션(layout·section·release_date·release_label·show_news/layout 읽기 권한) → gamecuration.kr 데이터 SQL 순서로 실행, 뒤이어 /api/admin/revalidate {"curators":["gamecuration.kr"]}. 그 전엔 아카이브 화면
 - 머지 후 확인 대기(사용자): fix/ai-pick-back-restore — 프로덕션 메인에서 알아서 골라줘 → 카드 상세 → 뒤로가기 시 같은 3장, ✕ 후 새로고침하면 평소 메인
