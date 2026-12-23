@@ -10,7 +10,7 @@
 //       npm run insta -- <post-id> --reel      (세로 릴스 1080×1920: 훅 + 게임 장 + 팔로우 카드 → out/<post-id>/reel.mp4 + 장별 미리보기 png. 무음, 트레일러·가격은 DB 값만. 문구는 copy/<post-id>.json)
 //       npm run insta -- <post-id> --reel-single (게임 하나 소개 세로 릴스 1080×1920, 텍스트 고정형: 로고·제목·정보 줄·트레일러·설명. 문구·구간은 copy/<post-id>.json → out/<post-id>/reel.mp4 + still.png)
 //       npm run insta -- <post-id> --reel-trend (신작 릴스 1080×1920 약 25초: 트레일러 전체 화면 + 가운데 단어 자막 7비트 + 정보 카드 + 루프, 원본 오디오. 문구·구간은 copy/<post-id>.json → out/<post-id>/reel-ig.mp4 + still-subtitle.png + still-card.png)
-//       npm run og                       (공유 미리보기 public/og-default.png, posts/og.json)
+//       npm run og                       (공유 미리보기 public/og-select-screen.png, posts/og.json)
 // 처음 한 번: npm ci (브라우저가 없으면 npx playwright install chromium)
 import fs from 'fs';
 import path from 'path';
@@ -595,6 +595,7 @@ try {
     const s = slides[i];
     const ctx = { font };
     if (s.type === 'wall-cover' || s.type === 'og') ctx.wall = dataUri(wallFile);
+    if (s.type === 'og') ctx.logo = dataUri(path.join(ROOT, 'public/select-screen_13.png'));
     if (s.type === 'screenshot') ctx.screenshot = dataUri(shotFile(shotPeople(s)));
     if (s.type === 'detail-split') {
       const sf = splitFiles(s.slug);
@@ -638,7 +639,7 @@ try {
       if (lines > 3) console.warn(`경고: ${ctx.single?.name} ${who}이(가) ${lines}줄이에요 (최대 3줄)`);
       if (lines && long.length) console.warn(`경고: ${ctx.single?.name} ${who} 24자 넘는 줄: ${long.join(' / ')}`);
     }
-    const file = s.type === 'og' ? path.join(ROOT, 'public/og-default.png') : path.join(outDir, `${String(i + 1).padStart(2, '0')}.png`);
+    const file = s.type === 'og' ? path.join(ROOT, 'public/og-select-screen.png') : path.join(outDir, `${String(i + 1).padStart(2, '0')}.png`);
     if (s.type === 'game-data' && s.video) { // 영상 배경: 투명 오버레이 PNG는 임시 폴더에만 두고 02.mp4만 남긴다
       const tmp = path.join(CACHE, `overlay-${postId}-${i + 1}.png`);
       await page.screenshot({ path: tmp, clip: { x: 0, y: 0, ...size }, omitBackground: true });

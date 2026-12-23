@@ -18,13 +18,12 @@ em { font-style: normal; color: #FFD84A; }
 .page { position: absolute; top: 48px; right: 56px; z-index: 5; padding: 6px 22px; border-radius: 999px; background: rgba(0,0,0,.5); font-size: 34px; font-weight: 600; color: rgba(255,255,255,.85); font-variant-numeric: tabular-nums; }
 .logo { position: absolute; right: 64px; bottom: 64px; z-index: 5; width: 92px; height: 92px; border-radius: 26px; background: #fff; color: #0b0b0b; display: grid; place-items: center; font-size: 66px; font-weight: 900; line-height: 1; }
 
-/* og — 공유 미리보기 1200×630. 카톡이 가운데를 정사각형 가깝게 자르니 로고·문구는 가운데 630×630 안에 둔다 */
+/* og — 공유 미리보기 1200×630. 카톡이 가운데를 정사각형 가깝게 자르니 로고·문구는 가운데 600×600 안에 둔다 */
 .og-wall { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .og-dim { position: absolute; inset: 0; background: rgba(0,0,0,.65); }
 .og { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.og-logo { width: 156px; height: 156px; border-radius: 44px; background: #0b0b0b; border: 4px solid rgba(255,255,255,.85); color: #fff; display: grid; place-items: center; font-size: 112px; font-weight: 900; line-height: 1; }
+.og-logo { width: 520px; height: auto; }
 .og-head { margin-top: 40px; font-size: 60px; font-weight: 900; line-height: 1.2; letter-spacing: -0.04em; white-space: nowrap; }
-.og-name { margin-top: 18px; font-size: 28px; font-weight: 600; letter-spacing: 0.02em; color: rgba(255,255,255,.8); }
 
 /* wall-cover */
 .wall { position: absolute; inset: 0; background-size: cover; background-position: center; }
@@ -485,9 +484,8 @@ const BODY = {
     <div class="og-wall" style="background-image:url(${ctx.wall})"></div>
     <div class="og-dim"></div>
     <div class="og">
-      <div class="og-logo">J</div>
+      <img class="og-logo" src="${ctx.logo}" alt="">
       <div class="og-head">친구들이랑 뭐 하지?</div>
-      <div class="og-name">select screen</div>
     </div>`,
   'game-card': (s, ctx) => `
     <div class="gcard-wrap">
