@@ -228,16 +228,16 @@ body:has(.mn-top) .site-header.mn { margin-bottom: 0; border-bottom: 1px solid v
   .mn-member-h1 { font-size: 30px; }
 }
 
-/* 섹션 간격 (768px 이상, 방문자·로그인 공통 — .mn-page) — 시안 padding-bottom: 개인 추천 96 · N인 추천 120 · 순위·스트리머·큐레이터 88 · 인기 글 104(마지막, 페이지 아래 여백) */
+/* 섹션 간격 (768px 이상, 방문자·로그인 공통 — .mn-page) — 섹션 사이는 모두 --sec-gap(64px). 맨 아래는 "아직도 못 정했어?"(HomeCta)가 이어진다 */
 @media (min-width: 768px) {
-  .mn-page .mn-fold-next { padding-bottom: 0; }
   .mn-page .mn-rest { margin-top: 0; }
-  .mn-page .mn-wrap > .mn-sec, .mn-page .mn-wrap > .mn-cols { margin-bottom: 88px; }
-  .mn-page .mn-wrap > .mn-sec-personal { margin-bottom: 96px; }
-  .mn-page .mn-wrap > .mn-sec-people { margin-bottom: 120px; }
-  .mn-page .mn-wrap > .mn-sec-posts { margin-bottom: 0; }
-  .mn-page { padding-bottom: 104px; }
+  .mn-page .mn-wrap > .mn-sec, .mn-page .mn-wrap > .mn-cols, .mn-page .mn-wrap > .mn-sec-personal, .mn-page .mn-wrap > .mn-sec-people, .mn-page .mn-wrap > .wt-banner-sec { margin-bottom: var(--sec-gap); }
+  .mn-page .mn-wrap > :last-child { margin-bottom: 0; }
+  .mn-page:has(.hm-cta) { padding-bottom: 0; }
 }
+
+/* 첫 화면 래퍼 아래도 같은 간격 (마지막 섹션의 margin-bottom은 0이라 래퍼 padding으로) */
+.mn-page .mn-fold-next { padding-bottom: var(--sec-gap); }
 
 /* 우당탕 협동 칩(FriendslopChip) — 칩 위에 뜨는 말풍선. 칸을 차지하지 않는 absolute라 칩 줄이 다시 정렬되지 않는다 */
 .mn-fs-wrap { position: relative; display: inline-flex; }
@@ -284,3 +284,75 @@ body:has(.mn-top) .site-header.mn { margin-bottom: 0; border-bottom: 1px solid v
   .mn-cur-grid::-webkit-scrollbar { display: none; }
   .mn-cur-card { flex: 0 0 68%; scroll-snap-align: start; }
 }
+
+/* ================= 메인 v3 (겨울 테마 시안 WinterMain2 — 겨울이 아닐 때도 남는 모양) ================= */
+/* 섹션 제목 — 30px/900 */
+.mn-h2 { margin: 0 0 22px; font-size: 30px; line-height: 1.2; font-weight: 900; letter-spacing: -0.03em; color: var(--ink); }
+@media (max-width: 767px) { .mn-h2 { font-size: 24px; margin-bottom: 16px; } }
+
+/* 오늘 몇 명이야? — 카드 아래 할인율·가격 + "넷이 ₩21,360" */
+.mn-card.is-compact .mn-card-price { font-size: 15px; }
+.mn-card-total { font-size: 14px; font-weight: 700; color: var(--brand-ink); font-variant-numeric: tabular-nums; }
+
+/* 순위 3칸 — 패널(머리 + 1등 큰 이미지 + 2~4등 작은 줄) */
+@media (min-width: 768px) {
+  .mn-cols { align-items: start; gap: 24px; }
+  .mn-col { position: relative; min-width: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  .mn-col .sec-head { margin: 0; padding: 16px 18px; border-bottom: 0; align-items: center; }
+  .mn-col .sec-label { font-size: 21px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.3; color: var(--ink); }
+}
+.mn-rank-list li + li { border-top: 1px solid rgba(244, 241, 234, .1); }
+.mn-rank-big { position: relative; display: block; aspect-ratio: 460 / 280; overflow: hidden; text-decoration: none; color: var(--ink); background: var(--bg-bottom); }
+.mn-rank-big-img { position: absolute; top: 0; left: 0; right: 0; bottom: 62px; overflow: hidden; }
+.mn-rank-big-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mn-rank-big-cap { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; box-sizing: border-box; height: 62px; padding: 9px 18px; background: rgba(20, 19, 17, .92); }
+.mn-rank-big-n { flex: 0 0 auto; font-family: var(--font-num); font-size: 34px; font-weight: var(--num-weight); letter-spacing: var(--num-ls); line-height: 1; color: var(--brand-ink); }
+.mn-rank-big-name { overflow: hidden; font-size: 18px; font-weight: 900; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
+.mn-rank-big-sub { overflow: hidden; font-size: 14px; font-weight: 500; color: var(--ink-nav); white-space: nowrap; text-overflow: ellipsis; }
+.mn-rank-big:hover .mn-rank-big-name { text-decoration: underline; text-underline-offset: 3px; }
+.mn-rank-list .mn-rank-row { gap: 14px; min-height: 68px; box-sizing: border-box; padding: 0 18px; border-bottom: 0; }
+.mn-rank-list .mn-rank-n { flex: 0 0 20px; font-size: 22px; letter-spacing: -0.05em; color: var(--brand-ink); text-align: center; }
+.mn-rank-thumb { position: relative; display: block; flex: 0 0 92px; width: 92px; height: 43px; overflow: hidden; background: var(--bg-bottom); border-radius: 4px; }
+.mn-rank-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mn-rank-row .mn-rank-name { font-weight: 800; line-height: 1.25; }
+.wt-col .mn-rank-sub { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+@media (max-width: 767px) {
+  .mn-col { overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  html body .mn-rank-list .mn-rank-row { padding: 0 14px; min-height: 64px; gap: 12px; }
+  html body .mn-rank-list .mn-rank-n { flex: 0 0 18px; font-size: 20px; color: var(--brand-ink); text-align: center; }
+  html body .mn-rank-all { margin: 0; padding: 12px 14px; }
+}
+
+/* 스트리머 — 데스크톱: 큰 영상 1 + 작은 영상 4 (영상이 적어도 빈칸 없이 채움). 휴대폰은 가로 스크롤 그대로 */
+@media (min-width: 768px) {
+  .mn-hs-feature { --gap: 18px; }
+  .mn-hs-feature .mn-hs-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; overflow: visible; scroll-snap-type: none; }
+  .mn-hs-feature .mn-hs-row > li { flex: none; }
+  .mn-hs-feature .mn-hs-row > li:nth-child(n + 6) { display: none; }
+  .mn-hs-feature::before, .mn-hs-feature::after { display: none; }
+  .mn-hs-feature .mn-hs-row > li:first-child { grid-column: 1 / span 2; grid-row: 1 / span 2; }
+  .mn-hs-feature[data-n="1"] .mn-hs-row > li:first-child { grid-column: 1 / -1; grid-row: auto; }
+  .mn-hs-feature[data-n="2"] .mn-hs-row > li:nth-child(2), .mn-hs-feature[data-n="3"] .mn-hs-row > li:nth-child(n + 2), .mn-hs-feature[data-n="4"] .mn-hs-row > li:nth-child(4) { grid-column: 3 / span 2; }
+  .mn-hs-feature[data-n="2"] .mn-hs-row > li:nth-child(2) { grid-row: 1 / span 2; }
+  .mn-hs-feature .mn-hs-row > li:first-child .mn-vid-thumb { flex: 1 1 auto; aspect-ratio: auto; min-height: 300px; }
+  .mn-hs-feature .mn-hs-row > li:first-child .mn-vid-game { font-size: 20px; font-weight: 900; }
+  .mn-hs-feature .mn-hs-row > li:first-child .mn-play { width: 60px; height: 60px; }
+  .mn-hs-feature[data-n="2"] .mn-hs-row > li:nth-child(2) .mn-vid-thumb { flex: 1 1 auto; aspect-ratio: auto; min-height: 200px; }
+  .mn-vid { border-radius: 10px; overflow: hidden; }
+  .mn-vid-thumb { border-radius: 0; }
+  .mn-vid-game { font-weight: 900; }
+}
+
+/* 인스타 큐레이터 카드 — 패널 색·높이를 시안에 맞춘다(모자이크 높이 160px, 아래 줄 아바타 44px + 이름·핸들 + 게임 수). 아카이브·인스타그램 링크는 그대로 */
+.mn-cur-mosaic { height: 162px; grid-template-rows: 80px 80px; }
+.mn-cur-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.mn-cur-head { border-bottom-color: var(--line); }
+
+/* 맨 아래 "아직도 못 정했어?" — 누르면 히어로 검색창으로 올라가 "알아서 골라줘"가 열린다 */
+.hm-cta { position: relative; overflow: hidden; }
+.hm-cta-inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: var(--sec-gap) 24px 80px; text-align: center; }
+.hm-cta-title { margin: 0; font-size: 34px; font-weight: 900; letter-spacing: -0.03em; color: var(--ink); }
+.hm-cta-btn { min-height: 54px; padding: 0 28px; font-family: inherit; font-size: 17px; font-weight: 800; color: var(--on-brand); background: var(--brand); border: 0; border-radius: 10px; cursor: pointer; }
+.hm-cta-btn:hover { filter: brightness(1.1); }
+.hm-cta-btn:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 3px; }
+@media (max-width: 767px) { .hm-cta-title { font-size: 26px; } .hm-cta-inner { padding-bottom: 56px; } }

@@ -5,6 +5,7 @@
 //   화면: sort · view
 // 예전 /?players=…&sale=1 같은 주소도 같은 파서가 읽는다(옛 키는 새 키로 바뀌어 serialize된다) — proxy.ts가 / 의 옛 주소를 308로 /find에 보낼 때 쓴다
 // 전부 DB 값으로만 판정하고 AI는 쓰지 않는다. 인원·한국어·무료는 값이 비어 있으면 통과, 나머지는 값이 있어야 통과
+import { rankByPlayers } from './playerRank.ts';
 
 export const MAX_N = 16;
 export const PRICE_STEP = 5000;
@@ -81,7 +82,7 @@ export const BARRIERS: [BarrierKey, string][] = [['낮음', 'low'], ['보통', '
 
 // 정렬 — 기본값은 요약 바 조건(누구랑·어떻게·뭐 할까)이 하나라도 있으면 잘 맞는 순, 없으면 뜨는 순
 export type SortKey = 'fit' | 'hot' | 'pop' | 'recent' | 'discount' | 'price';
-export const SORTS: [SortKey, string][] = [['fit', '잘 맞는 순'], ['hot', '뜨는 순'], ['pop', '인기순'], ['recent', '최근 추가순'], ['discount', '할인 큰 순'], ['price', '낮은 가격순']];
+export const SORTS: [SortKey, string][] = [['fit', '잘 맞는 순'], ['hot', '뜨는 순'], ['pop', '많이 하는 순'], ['recent', '최근 추가순'], ['discount', '할인 큰 순'], ['price', '낮은 가격순']];
 export type ViewKey = 'row' | 'card';
 
 export type GenreMode = 'all' | 'any'; // 장르를 여러 개 골랐을 때: all = 고른 장르를 모두 가진 게임, any = 하나라도 가진 게임
@@ -428,7 +429,7 @@ export function matchesQuery(g: AbGame, q: AbQuery, ctx: AbCtx, kw: KwMatcher) {
 }
 
 // ---------- 정렬 ----------
-// 인기순 (heat_rank 낮을수록 위, 순위 없는 게임은 뒤에 받은 순서대로)
+// 기본 순서 (heat_rank 낮을수록 위, 순위 없는 게임은 뒤에 받은 순서대로) — 정렬의 동점 처리용. "많이 하는 순"(sort=pop)은 lib/playerRank
 export const byHeat = (a: AbGame, b: AbGame) => (a.heat_rank ?? Infinity) - (b.heat_rank ?? Infinity);
 // 뜨는 순 — 판정 점수 높은 순 (점수가 같거나 없으면 인기순)
 export const byTrendScore = (a: AbGame, b: AbGame) => (b.trend_score ?? -Infinity) - (a.trend_score ?? -Infinity) || byHeat(a, b);
@@ -442,7 +443,7 @@ export function sortGames(list: AbGame[], q: AbQuery, ctx: AbCtx): AbGame[] {
     case 'discount': return [...list].sort((a, b) => (b.price_discount ?? 0) - (a.price_discount ?? 0) || byHeat(a, b));
     case 'price': return [...list].sort((a, b) => (priceNow(a) ?? Infinity) - (priceNow(b) ?? Infinity) || byHeat(a, b));
     case 'hot': return [...list].sort(byTrendScore);
-    case 'pop': return [...list].sort(byHeat);
+    case 'pop': return rankByPlayers(list);
     case 'fit': {
       const score = new Map(list.map((g) => [g.id, fitScore(g, q, ctx)]));
       return [...list].sort((a, b) => score.get(b.id)! - score.get(a.id)! || byHeat(a, b));
@@ -509,10 +510,14 @@ export function groupTotal(g: AbGame, n: number | null): string | null {
   return now != null ? `${n}명 다 사면 ${won(now * n)} (현재가 기준)` : null;
 }
 
-// ---------- 상황 타일 6개 ----------
+// ---------- 상황 타일 ----------
+// 메인 "오늘 밤은 어떤 판?"에는 HOME_SITUATIONS의 4개만 그림 카드로 나온다 (components/home/ab/Situations)
+export const HOME_SITUATIONS = ['duo-night', 'four-coop', 'friendship-break', 'u10k'] as const;
 export const SITUATIONS: { key: string; title: string; desc: string; query: AbQuery }[] = [
   { key: 'duo-night', title: '둘이서 밤샘', desc: '둘이 끝까지 같이 깨는 협동', query: { ...EMPTY_QUERY, n: 2, how: 'coop' } },
   { key: 'four-coop', title: '4명 첫 협동', desc: '넷이 처음 같이 해 보는 판', query: { ...EMPTY_QUERY, n: 4, how: 'coop', barrier: ['낮음'] } },
+  { key: 'friendship-break', title: '우정 파괴 대전', desc: '친구를 이겨야 끝나는 판', query: { ...EMPTY_QUERY, how: 'pvp' } },
+  { key: 'u10k', title: '만 원으로 끝', desc: '지갑 얇아도 되는 게임', query: { ...EMPTY_QUERY, opts: ['u10k'] } },
   { key: 'newbie', title: '게임 안 하는 친구랑', desc: '진입장벽 낮은 게임만', query: { ...EMPTY_QUERY, barrier: ['낮음'], opts: ['ko'] } },
   { key: 'free-now', title: '무료로 바로', desc: '결제 없이 지금 시작', query: { ...EMPTY_QUERY, n: 2, opts: ['free'] } },
   { key: 'scream', title: '비명 지르는 공포', desc: '같이 하면 더 무서운 판', query: { ...EMPTY_QUERY, n: 3, how: 'coop', genres: ['horror'] } },

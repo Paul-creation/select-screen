@@ -81,7 +81,8 @@ export function buildWinterData(rows: Row[], deps: Deps): WinterData {
 
 
 // ---------- 메인에서 쓰는 모양 ----------
-export type WinterHomeSlide = { id: string; name: string; hero: string | null; video: string };
+// discount·finalText: 히어로 창 아래 "-25% · ₩16,350" — 가격 기록이 없으면 null/0
+export type WinterHomeSlide = { id: string; name: string; hero: string | null; video: string; discount: number; finalText: string | null };
 export type WinterHomeThumb = { id: string; name: string; cover: Cover };
 export type WinterHomeRank = { id: string; name: string; cover: Cover; discount: number; comment: string };
 export type WinterHome = { slides: WinterHomeSlide[]; thumbs: WinterHomeThumb[]; ranks: WinterHomeRank[]; total: number; underTen: number };
@@ -91,7 +92,7 @@ export function toWinterHome(d: WinterData): WinterHome {
   const pick = (ids: string[]) => ids.map((a) => by.get(a)).filter((g): g is WinterGame => !!g);
   return {
     // 히어로 트레일러 — 목록 순서대로, 트레일러가 있는 게임만
-    slides: [...d.games.filter((g) => g.video)].sort((a, b) => Number(b.appid === WINTER_HERO_FIRST_APPID) - Number(a.appid === WINTER_HERO_FIRST_APPID)).map((g) => ({ id: g.id, name: g.name, hero: g.hero, video: g.video! })),
+    slides: [...d.games.filter((g) => g.video)].sort((a, b) => Number(b.appid === WINTER_HERO_FIRST_APPID) - Number(a.appid === WINTER_HERO_FIRST_APPID)).map((g) => ({ id: g.id, name: g.name, hero: g.hero, video: g.video!, discount: g.price?.discount ?? 0, finalText: g.price?.formattedFinal ?? null })),
     thumbs: pick(WINTER_BANNER_APPIDS).map((g) => ({ id: g.id, name: g.name, cover: g.cover })),
     ranks: pick(WINTER_RANK_APPIDS).map((g) => ({ id: g.id, name: g.name, cover: g.cover, discount: g.price?.discount ?? 0, comment: g.comment })),
     total: d.games.length,

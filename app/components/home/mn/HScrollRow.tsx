@@ -7,7 +7,8 @@ import { ArrowLeftIcon, ArrowRightIcon } from './icons';
 // 메인 가로 스크롤 줄 공용 컴포넌트 — 제목 줄(데스크톱 ←·→ 버튼) + 스크롤 스냅 한 줄 + 양쪽 끝 페이드
 // perDesktop·perMobile: 한 번에 보이는 카드 수(소수면 오른쪽 카드가 잘려 보임) — 768px 미만이 mobile. 스크롤바는 숨김, 터치는 스와이프, 키보드 포커스가 가면 그 카드가 보이게 스크롤
 // 줄 안 항목은 <li>로 넘긴다
-export default function HScrollRow({ id, title, label, perDesktop, perMobile, children }: { id: string; title: string; label: string; perDesktop: number; perMobile: number; children: ReactNode }) {
+// feature: 항목 수를 주면 데스크톱(768px 이상)에서는 스크롤 줄 대신 큰 칸 1 + 작은 칸 최대 4개 격자로 바뀐다(mn.css .mn-hs-feature, 5개보다 적어도 빈칸 없음). 휴대폰은 그대로 가로 스크롤
+export default function HScrollRow({ id, title, label, perDesktop, perMobile, feature, children }: { id: string; title: string; label: string; perDesktop: number; perMobile: number; feature?: number; children: ReactNode }) {
   const rowRef = useRef<HTMLUListElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
   const [overflow, setOverflow] = useState(false); // 줄 안 내용이 폭보다 넓을 때만 ←·→ 버튼을 그린다
@@ -36,7 +37,7 @@ export default function HScrollRow({ id, title, label, perDesktop, perMobile, ch
         <button type="button" className="mn-hs-arrow" aria-label={`${label} 이전`} disabled={edge.start} onClick={() => page(-1)}><ArrowLeftIcon /></button>
         <button type="button" className="mn-hs-arrow" aria-label={`${label} 다음`} disabled={edge.end} onClick={() => page(1)}><ArrowRightIcon /></button>
       </div> : undefined} />
-      <div className={`mn-hs${edge.start ? '' : ' has-prev'}${edge.end ? '' : ' has-next'}`} style={{ '--per-d': perDesktop, '--per-m': perMobile } as React.CSSProperties}>
+      <div className={`mn-hs${feature ? ' mn-hs-feature' : ''}${edge.start ? '' : ' has-prev'}${edge.end ? '' : ' has-next'}`} data-n={feature ? Math.min(feature, 5) : undefined} style={{ '--per-d': perDesktop, '--per-m': perMobile } as React.CSSProperties}>
         <ul
           ref={rowRef}
           className="mn-hs-row"

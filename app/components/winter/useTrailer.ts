@@ -68,7 +68,7 @@ export function useTrailer(slides: Slide[], opts: { allowMobile?: boolean } = {}
   useEffect(() => {
     const v = videoRef.current;
     if (!armed || !v || !slides[i]) return;
-    return attachHls(v, slides[i].video, { onFail: () => setFailed(true), onPlayFail: () => setFailed(true), shouldPlay: () => activeRef.current });
+    return attachHls(v, slides[i].video, { onFail: () => setFailed(true), onPlayFail: () => setFailed(true), shouldPlay: () => activeRef.current, sharp: true });
   }, [armed, i, slides]);
 
   // 멈춤·이어서 재생

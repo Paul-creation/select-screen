@@ -1,21 +1,21 @@
-// 메인 리디자인 전용 데이터 — 히어로 숫자·배경 표지·세로 표지·출시 예정·다시 뜨는 중·인기 차트 줄
+// 메인 리디자인 전용 데이터 — 히어로 숫자·배경 표지·세로 표지·출시 예정·다시 뜨는 중·많이 하는 게임 줄
 // 숫자·표지·가격은 DB 값만 쓰고, 읽지 못한 항목은 null/빈 목록으로 돌려줘서 화면이 그 부분을 숨긴다
 import { selectGames, selectHomeGames } from './visibleGames';
 import { readAllPages } from './paged';
 import { getPriceInfo } from './price';
 import { playersText } from './players';
 import { gameName } from './gameName';
-import type { HotItem } from './hotChart';
 import { arrangeHeroWall } from './heroWall';
 import { supabase } from './supabase';
 import { playerGrowth, type Sample } from './trending';
+import { rankByPlayers, POP_MIN_REVIEWS } from './playerRank';
 
 export type Cover = { vertical: string | null; appid: string | null; wide: string | null };
 export type ListRow = { id: string; name: string; cover: Cover; sub: string[] };
 export type HomeLists = { popular: ListRow[]; upcoming: ListRow[]; rising: ListRow[] };
 export type HomeStats = { games: number | null; sale: number | null; soon: number | null };
 
-export const LIST_SIZE = 5;
+export const LIST_SIZE = 4; // 순위 칸마다 4개 — 1등은 큰 가로 이미지, 2~4등은 작은 줄
 
 type CoverRow = { id: string; cover_vertical_url: string | null; steam_appid: string | null; card_image_url: string | null; cover_image_url: string | null };
 const COVER_FIELDS = 'id, cover_vertical_url, steam_appid, card_image_url, cover_image_url';
@@ -146,20 +146,27 @@ async function risingRows(): Promise<ListRow[]> {
   return rows.map((g) => ({ id: g.id, name: gameName(g), cover: coverOf(g), sub: growth.has(g.id) ? [growth.get(g.id)!] : [] }));
 }
 
-// 인기 차트 — 기존 "지금 뜨는 게임"의 첫 탭 순위 그대로 (이름만 바뀜)
-async function popularRows(items: HotItem[]): Promise<ListRow[]> {
-  const top = items.slice(0, LIST_SIZE);
-  const covers = await getCovers(top.map((i) => i.id));
-  return top.map((i) => ({
-    id: i.id,
-    name: i.name,
-    cover: covers[i.id] ?? { vertical: null, appid: null, wide: i.thumb },
-    sub: i.currentPlayers != null ? [`${i.currentPlayers.toLocaleString('ko-KR')}명`] : [],
+// 많이 하는 게임 — 지금 실제 동시 접속자(current_players) 많은 순. 접속자가 없거나 리뷰가 50개 미만인 게임은 뺀다
+// 순서 규칙은 /find "많이 하는 순"(sort=pop)과 같은 lib/playerRank 한 곳. DB에서 같은 조건으로 접속자 상위만 읽고, 같은 함수로 한 번 더 정렬한다
+async function popularRows(): Promise<ListRow[]> {
+  const { data } = await selectHomeGames(`id, name, display_name, current_players, review_total, heat_rank, ${COVER_FIELDS.replace('id, ', '')}`)
+    .is('merged_into', null)
+    .gt('current_players', 0)
+    .gte('review_total', POP_MIN_REVIEWS)
+    .order('current_players', { ascending: false })
+    .order('id')
+    .limit(LIST_SIZE * 3);
+  type Row = CoverRow & { name: string; display_name: string | null; current_players: number | null; review_total: number | null; heat_rank: number | null };
+  return rankByPlayers((data ?? []) as unknown as Row[]).slice(0, LIST_SIZE).map((g) => ({
+    id: g.id,
+    name: gameName(g),
+    cover: coverOf(g),
+    sub: g.current_players != null ? [`${g.current_players.toLocaleString('ko-KR')}명`] : [],
   }));
 }
 
-export async function getHomeLists(hotItems: HotItem[]): Promise<HomeLists> {
-  const [popular, upcoming, rising] = await Promise.all([popularRows(hotItems).catch(() => []), upcomingRows().catch(() => []), risingRows().catch(() => [])]);
+export async function getHomeLists(): Promise<HomeLists> {
+  const [popular, upcoming, rising] = await Promise.all([popularRows().catch(() => []), upcomingRows().catch(() => []), risingRows().catch(() => [])]);
   // 세로 표지가 없는 게임의 대체 이미지가 비어 있으면 줄에서 뺄 필요는 없다 — PosterImage가 빈 칸으로 그린다
   return { popular, upcoming, rising };
 }

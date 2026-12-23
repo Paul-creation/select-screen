@@ -44,13 +44,13 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'how', page: 'home', targets: ['ab-how', 'ab-pill'], title: '어떻게 할래요?', desc: '같이 깨기·서로 붙기처럼 플레이 방식을 골라요', action: 'button', buttonLabel: '다음', block: true },
   { id: 'what', page: 'home', targets: ['ab-what', 'ab-pill'], title: '뭐 할까요?', desc: '장르를 고르거나 게임 이름을 검색해요', action: 'button', buttonLabel: '다음', block: true },
   { id: 'go', page: 'home', targets: ['ab-go', 'ab-pill'], title: '다 고르면 찾기를 눌러요', desc: '안 골라도 괜찮아요. 비워 두면 인기 있는 순으로 보여줘요', action: 'button', buttonLabel: '다음', block: true },
-  { id: 'situations', page: 'home', targets: ['situations'], title: '고민될 땐 상황부터 눌러봐요', desc: '"이런 판 어때요?"에서 하나 누르면 그 조건으로 바로 찾아줘요', action: 'target', buttonLabel: '다음', hitSelector: '.ab-sit-card', nextHref: TOUR_SAMPLE_HREF },
+  { id: 'situations', page: 'home', targets: ['situations'], title: '고민될 땐 상황부터 눌러봐요', desc: '"오늘 밤은 어떤 판?"에서 하나 누르면 그 조건으로 바로 찾아줘요', action: 'target', buttonLabel: '다음', hitSelector: '.ab-sit-card', nextHref: TOUR_SAMPLE_HREF },
   { id: 'evidence', page: 'find', targets: ['evidence'], title: '왜 이 게임인지 알려줘요', desc: '근거 배지로 조건에 맞는 이유를, 아래 줄로 다 같이 사면 얼마인지 봐요', action: 'button', buttonLabel: '다음', block: true, optional: true, wait: 10000 },
   { id: 'login', page: 'find', targets: ['login'], title: 'Steam으로 로그인해 보세요', desc: '찜목록과 내 PC에서 돌아가는 게임 찾기를 쓸 수 있어요', action: 'button', buttonLabel: '끝내기', block: true, optional: true, guestOnly: true },
 ];
 export const TOUR_TOTAL = TOUR_STEPS.length;
-// 지금 화면에서 숨겨진 대상을 가리키는 단계 — advance·tourTotal이 건너뛴다 (단계 목록·번호·저장값은 그대로). "이런 판 어때요?" 타일(HomeSections SHOW_SITUATIONS)을 다시 보이게 하면 비운다
-export const TOUR_HIDDEN: readonly string[] = ['situations'];
+// 지금 화면에서 숨겨진 대상을 가리키는 단계 — advance·tourTotal이 건너뛴다 (단계 목록·번호·저장값은 그대로). "오늘 밤은 어떤 판?" 타일(Situations)을 다시 숨기면 'situations'를 넣는다
+export const TOUR_HIDDEN: readonly string[] = [];
 // 실제로 보이는 단계 수 — 로그인 상태면 guestOnly 단계가 빠진다 (진행 표시용)
 export const tourTotal = (loggedIn: boolean, hidden: readonly string[] = []) => TOUR_STEPS.filter((s) => !(loggedIn && s.guestOnly) && !hidden.includes(s.id)).length;
 

@@ -4,15 +4,15 @@ import { useState } from 'react';
 import GameLink from '../GameLink';
 import GameImage from '../GameImage';
 import FrostDefs from './FrostDefs';
-import WinterSnow from './WinterSnow';
+import WinterWindow from './WinterWindow';
+import { WinterSky, WinterTown } from './WinterScenery';
 import ThawOverlay from './ThawOverlay';
-import { useTrailer } from './useTrailer';
 import { useWinterActive } from './useWinterActive';
 import { WINTER_CATEGORIES, filterByCategory, kstMonthDay, winterEndLabel, type WinterCategoryKey } from '../../lib/winterSale';
 import type { WinterGame, WinterHomeSlide } from '../../lib/winterSaleBuild';
 import './winter.css';
 
-// /winter-sale 화면 — 시안: docs/design/WinterSale.dc.html
+// /winter-sale 화면 — 시안: docs/design/WinterSale2.dc.html (세일 기간엔 밤 풍경 배경 + 카테고리 패널 + 창틀 트레일러 + 마을 풍경 위 종료 안내)
 // 가격·할인율·인원·한국어 미지원·이미지는 전부 서버가 DB에서 읽어 넘긴 값. 이 파일에는 숫자를 적지 않는다
 // 종료 시각이 지나면(서버 판단은 최대 1시간 늦을 수 있어 브라우저에서도 확인) "2026 겨울 세일은 끝났어요"로 바뀌고 눈·전환은 사라진다. 페이지 자체는 남는다
 
@@ -63,26 +63,6 @@ function Card({ g }: { g: WinterGame }) {
   );
 }
 
-function Trailer({ slides }: { slides: WinterHomeSlide[] }) {
-  const [boxRef, videoRef, t] = useTrailer(slides, { allowMobile: true });
-  const cur = slides[t.i];
-  if (!cur) return null;
-  return (
-    <div ref={boxRef} className="wt-top-media wt-r2">
-      <div className="wt-trailer-wrap">
-        <button type="button" className="wt-trailer" onClick={() => (t.armed ? t.next() : t.start())} aria-label={t.armed ? '다음 트레일러' : '트레일러 재생'}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {cur.hero && <img key={cur.id} src={cur.hero} alt="" loading="eager" decoding="async" />}
-          {t.armed && <video ref={videoRef} className={t.live ? 'is-live' : undefined} {...t.videoProps} />}
-          {!t.live && <span className="wt-trailer-play" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>}
-          <span className="wt-trailer-name">{cur.name}</span>
-        </button>
-        <GameLink href={`/games/${cur.id}`} className="wt-trailer-link">{cur.name} 보러 가기 →</GameLink>
-      </div>
-    </div>
-  );
-}
-
 export default function WinterSaleView({ games, slides, priceDate, active }: { games: WinterGame[]; slides: WinterHomeSlide[]; priceDate: string | null; active: boolean }) {
   const on = useWinterActive(active);
   const [tab, setTab] = useState<WinterCategoryKey | null>(null);
@@ -91,9 +71,9 @@ export default function WinterSaleView({ games, slides, priceDate, active }: { g
   const checked = kstMonthDay(priceDate);
   const end = winterEndLabel();
   return (
-    <div className="wt-page wt-vars">
+    <div className={`wt-page wt-vars${on ? ' wt-night' : ''}`}>
       {on && <ThawOverlay />}
-      {on && <WinterSnow count={34} restMax={560} />}
+      {on && <WinterSky />}
       <FrostDefs />
       <div className="wt-page-inner">
         <section className="wt-top">
@@ -108,7 +88,7 @@ export default function WinterSaleView({ games, slides, priceDate, active }: { g
                 : '이번 겨울에 골라 둔 게임이에요. 지금 가격은 아래에서 확인할 수 있어요.'}
             </p>
           </div>
-          {slides.length > 0 && <Trailer slides={slides} />}
+          {slides.length > 0 && <div className="wt-top-media wt-r2"><WinterWindow slides={slides} button /></div>}
         </section>
 
         {games.length > 0 ? (
@@ -130,13 +110,24 @@ export default function WinterSaleView({ games, slides, priceDate, active }: { g
           <p className="wt-top-sub">게임을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.</p>
         )}
 
-        <div className="wt-foot">
-          <span className="wt-foot-text">
-            {on ? <>세일 종료 <b>{end}</b></> : <>세일은 <b>{end}</b>에 끝났어요</>}
-            {checked && <> · 가격은 {checked} 기준</>}
-          </span>
-        </div>
+        {!on && (
+          <div className="wt-foot">
+            <span className="wt-foot-text">
+              세일은 <b>{end}</b>에 끝났어요
+              {checked && <> · 가격은 {checked} 기준</>}
+            </span>
+          </div>
+        )}
       </div>
+      {/* 아래쪽 종료 안내 — 세일 기간엔 눈 덮인 마을 풍경 위에 */}
+      {on && (
+        <WinterTown className="wt-end">
+          <div className="wt-end-body">
+            <b className="wt-end-title">세일은 {end}에 끝나</b>
+            {checked && <span className="wt-end-sub">가격은 {checked} 기준</span>}
+          </div>
+        </WinterTown>
+      )}
     </div>
   );
 }

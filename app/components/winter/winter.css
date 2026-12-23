@@ -13,7 +13,19 @@
   --wt-say: #F4F8FF;        /* 코멘트 글씨 */
   --wt-thaw: #1D2C42;       /* 들어올 때 전환 바탕 */
   --wt-sale: #FF7A70;       /* 할인율·종료 시각 */
+  --wt-bg: #141B28;         /* 메인·전용 페이지 바탕(밤) */
+  --wt-panel: #1A2434;      /* 섹션 패널 */
+  --wt-panel-line: #34465F; /* 패널 테두리 */
+  --wt-col: #1B2A42;        /* 순위 칸 "겨울 세일 게임" 패널 */
+  --wt-col-line: #4A6286;
+  --wt-snow: #EAF2FF;       /* 쌓인 눈·눈밭(푸터 바탕) */
+  --wt-snow-ink: #27364D;   /* 눈밭 위 글씨 */
+  --wt-wood: #4A3226;       /* 창틀 */
+  --wt-win-price: #EBD9C8;  /* 창틀 아래 가격 */
+  --wt-cap-bg: rgba(14, 20, 31, .9); /* 큰 순위·그림 카드 아래 어두운 띠 */
 }
+/* 푸터는 .wt-vars 밖이라 같은 값을 따로 받는다(세일 기간 눈밭 푸터) */
+body:has(.wt-town) .site-footer { --wt-snow: #EAF2FF; --wt-snow-ink: #27364D; }
 
 /* ---------- 눈 ---------- */
 @keyframes wt-fall { from { transform: translate(0, -40px) rotate(0); } 50% { transform: translate(16px, calc(var(--drop) / 2)) rotate(90deg); } to { transform: translate(-6px, var(--drop)) rotate(180deg); } }
@@ -23,23 +35,88 @@
 .wt-flake svg { display: block; width: 100%; height: 100%; }
 @media (max-width: 767px) { .wt-flake:nth-child(even) { display: none; } } /* 휴대폰은 눈송이 절반 */
 
-/* ---------- 메인 히어로 (세일 기간) ---------- */
-.mn-hero.wt-hero { padding-top: 230px; }
-.wt-hero .mn-hero-media video { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; filter: brightness(0.7) saturate(0.85); opacity: 0; transition: opacity .6s; }
-.wt-hero .mn-hero-media video.is-live { opacity: 1; }
-.wt-hero .mn-hero-media img { position: absolute; inset: 0; }
-.wt-hero-eyebrow { margin: 0; font-size: 15px; font-weight: 700; color: var(--brand-ink); text-shadow: 0 2px 16px rgba(0, 0, 0, .5); }
-.wt-hero-link { font-size: 16px; font-weight: 800; color: var(--brand-ink); text-decoration: none; }
-.wt-hero-link:hover { color: #A9C4FF; }
-.wt-hero-link:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 4px; border-radius: 4px; }
-.wt-hero-credit { position: absolute; right: 24px; bottom: 140px; z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 4px; background: rgba(20, 19, 17, .7); color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: none; }
-.wt-hero-credit:hover { color: #fff; }
-.wt-hero-credit svg { display: block; flex: none; }
-.wt-hero .mn-intro { gap: 18px; }
+/* ---------- 공통 배경: 밤 풍경(위) · 눈 덮인 마을(아래) — 메인(.mn-page.wt-night)과 /winter-sale(.wt-page.wt-night)이 같이 쓴다 ---------- */
+.wt-night { background: var(--wt-bg); }
+.wt-page { isolation: isolate; margin-inline: calc(50% - 50vw); }
+.wt-sky { position: absolute; top: 0; left: 0; right: 0; height: 860px; z-index: -1; overflow: hidden; pointer-events: none; }
+.wt-sky-bg { position: absolute; inset: 0; background: url(/winter/night.svg) center bottom / cover no-repeat; }
+.wt-sky .wt-sky-snow { height: 820px; --drop: 860px; }
+@media (max-width: 767px) { .wt-sky { height: 620px; } .wt-sky .wt-sky-snow { height: 580px; --drop: 620px; } }
+/* 헤더는 밤 풍경 위에 투명하게 얹는다(전용 페이지·로그인 메인도 같게) */
+html body:has(.wt-night) .site-header.mn { position: absolute; top: 0; left: 0; right: 0; z-index: 110; margin-bottom: 0; border-bottom: 0; }
+
+.wt-town { position: relative; overflow: hidden; margin-top: var(--sec-gap); }
+.wt-town-bg { position: absolute; inset: 0; background: url(/winter/town.svg) center bottom / cover no-repeat; pointer-events: none; }
+.wt-town .wt-town-snow { height: 400px; --drop: 440px; }
+.wt-town-body { position: relative; z-index: 1; }
+main.page:has(.wt-town) { padding-bottom: 0; }
+main.page:has(.wt-town) + .site-footer.mn { margin-top: 0; }
+/* 눈밭 푸터(이 두 페이지 · 세일 기간만) — 링크·문구는 그대로, 색만 바꾼다 */
+html body:has(.wt-town) .site-footer.mn { margin-top: 0; background: var(--wt-snow); color: var(--wt-snow-ink); border-top: 0; }
+html body:has(.wt-town) .site-footer a, html body:has(.wt-town) .site-footer a:hover { color: var(--wt-snow-ink); }
+html body:has(.wt-town) .site-footer-links a { color: var(--wt-snow-ink); }
+html body:has(.wt-town) .site-footer-bar { border-top-color: rgba(39, 54, 77, .22); }
+html body:has(.wt-town) .site-footer .wm-img { filter: invert(1) hue-rotate(180deg); }
+html body:has(.wt-town) .site-footer a:focus-visible { outline: 2px solid var(--wt-snow-ink); outline-offset: 2px; }
+
+/* ---------- 메인 히어로 (세일 기간) — 왼쪽 제목·설명·버튼, 오른쪽 창틀 트레일러, 아래 눈 쌓인 검색창 ---------- */
+.mn-hero.wt-hero { min-height: 0; padding: 124px 0 48px; text-align: left; }
+.wt-hero::before, .wt-hero::after { display: none; }
+.wt-hero .mn-hero-inner { align-items: stretch; gap: 56px; }
+.wt-hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: 40px 48px; padding-top: 16px; }
+.wt-hero .mn-intro.wt-intro { flex: 1 1 480px; min-width: 0; align-items: flex-start; gap: 20px; text-align: left; }
+.wt-hero .mn-h1 { margin: 0; font-size: clamp(36px, 4.3vw, 62px); line-height: 1.12; letter-spacing: -0.035em; white-space: normal; text-align: left; text-shadow: none; }
+.wt-hero .mn-hero-sub { font-size: 19px; line-height: 1.6; font-weight: 500; color: var(--wt-ice-text); }
+.wt-hero-eyebrow { margin: 0; font-size: 16px; font-weight: 700; color: var(--wt-ice-2); }
+.mn .wt-hero-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 8px; background: var(--wt-ice); color: var(--wt-night); font-size: 17px; font-weight: 800; text-decoration: none; }
+.mn .wt-hero-link:hover { background: #fff; color: var(--wt-night); }
+.wt-hero-link:focus-visible { outline: 3px solid var(--wt-ice); outline-offset: 4px; }
+.wt-hero .ab-hero { width: 100%; }
+.wt-bar-snow { position: absolute; z-index: 2; top: -17px; left: 0; width: 100%; height: 44px; pointer-events: none; }
 @media (max-width: 767px) {
-  .mn-hero.wt-hero { padding-top: calc(var(--header-h) + 28px); }
-  .wt-hero-credit { display: none; }
+  .mn-hero.wt-hero { padding: calc(var(--header-h) + 20px) 0 28px; }
+  .wt-hero .mn-hero-inner { gap: 40px; }
+  .wt-hero .mn-hero-sub { font-size: 16px; }
+  .wt-hero-top { gap: 36px; padding-top: 22px; }
+  .wt-hero .mn-h1 { font-size: clamp(32px, 9vw, 40px); }
 }
+
+/* ---------- 눈 쌓인 나무 창틀 (트레일러) ---------- */
+.wt-window { position: relative; flex: 1 1 500px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 12px; background: var(--wt-wood); }
+.wt-win-snow { position: absolute; z-index: 2; top: -20px; left: -8px; width: calc(100% + 16px); height: 44px; pointer-events: none; }
+.wt-win-pane { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 6px; aspect-ratio: 16 / 9; overflow: hidden; background: var(--surface); font: inherit; color: inherit; }
+button.wt-win-pane { cursor: pointer; }
+button.wt-win-pane:focus-visible { outline: 3px solid var(--wt-ice); outline-offset: 4px; }
+.wt-win-pane img, .wt-win-pane video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.wt-win-pane video { opacity: 0; transition: opacity .6s; }
+.wt-win-pane video.is-live { opacity: 1; }
+.wt-win-frost { position: absolute; width: 30%; opacity: .85; pointer-events: none; }
+.wt-win-frost-a { top: 0; left: 0; }
+.wt-win-frost-b { bottom: 0; right: 0; }
+.wt-win-play { position: absolute; top: 50%; left: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: rgba(14, 20, 31, .8); color: var(--ink); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.wt-win-cap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 12px 4px 0; color: var(--ink); text-decoration: none; }
+.wt-win-cap:focus-visible { outline: 3px solid var(--wt-ice); outline-offset: 4px; border-radius: 4px; }
+.wt-win-name { font-size: 16px; font-weight: 800; }
+.wt-win-cap:hover .wt-win-name { text-decoration: underline; text-underline-offset: 3px; }
+.wt-win-price { font-family: var(--font-num); font-size: 14px; font-weight: var(--num-weight); letter-spacing: -0.02em; color: var(--wt-win-price); font-variant-numeric: tabular-nums; }
+
+/* ---------- 세일 기간 메인 패널·장식 ---------- */
+.wt-night .mn-sec-people { padding: 32px 32px 34px; background: var(--wt-panel); border: 1px solid var(--wt-panel-line); border-radius: 12px; }
+.wt-night .mn-people-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 28px; }
+.wt-night .mn-people-head .mn-tab { min-height: 48px; padding: 0 22px; font-size: 17px; font-weight: 800; border-radius: 8px; color: #E3E9F3; border-color: #45536A; }
+.wt-night .mn-people-head .mn-tab[aria-pressed="true"] { color: var(--wt-night); background: var(--wt-ice); border-color: var(--wt-ice); }
+.wt-night .mn-card-total { color: var(--wt-ice-2); }
+.wt-night .mn-sale { color: var(--wt-night); background: var(--wt-ice); }
+/* 포스터 위에 쌓인 눈 — 기간 중에만 */
+.wt-night .mn-grid-people .mn-poster::after { content: ""; position: absolute; z-index: 2; top: -11px; left: -4px; width: calc(100% + 8px); height: 28px; background: var(--wt-snow); pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 30' preserveAspectRatio='none'%3E%3Cpath d='M2 18Q8 4 32 9Q52 0 78 7Q104 0 126 8Q156 2 170 10Q182 14 177 22Q166 28 156 20Q146 34 134 20Q118 26 104 19Q90 30 76 20Q60 25 48 20Q36 32 24 20Q8 28 2 18z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 30' preserveAspectRatio='none'%3E%3Cpath d='M2 18Q8 4 32 9Q52 0 78 7Q104 0 126 8Q156 2 170 10Q182 14 177 22Q166 28 156 20Q146 34 134 20Q118 26 104 19Q90 30 76 20Q60 25 48 20Q36 32 24 20Q8 28 2 18z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.wt-night .mn-rank-big-cap, .wt-night .ab-sit-cap { background: var(--wt-cap-bg); }
+.wt-night .mn-rank-big-n, .wt-night .mn-rank-list .mn-rank-n { color: var(--wt-ice); }
+.wt-night .ab-sit-card { border-color: var(--wt-panel-line); }
+.wt-night .mn-col .sec-more, .wt-night .mn-rank-all { color: var(--wt-ice-2); }
+.wt-night .hm-cta-btn { color: var(--wt-night); }
+@media (max-width: 767px) { .wt-night .mn-sec-people { padding: 20px 16px 24px; } }
 
 /* 로그인 사용자: 멘트 아래 세일 한 줄 */
 .wt-member-line { margin: 20px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px 16px; font-size: 16px; font-weight: 600; color: var(--ink-nav); text-align: center; word-break: keep-all; }
@@ -48,7 +125,6 @@
 
 /* ---------- 메인 배너 ---------- */
 .wt-banner-sec { margin-bottom: var(--sec-gap); }
-@media (min-width: 768px) { .mn-page .mn-wrap > .wt-banner-sec { margin-bottom: 88px; } }
 .wt-banner { position: relative; display: block; overflow: hidden; background: var(--wt-night); border: 1px solid var(--wt-night-line); border-radius: 8px; text-decoration: none; color: var(--ink); }
 .wt-banner:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 4px; }
 .wt-frost { position: absolute; pointer-events: none; opacity: .6; transition: transform .7s cubic-bezier(.2, .7, .2, 1), opacity .7s; }
@@ -82,36 +158,21 @@
 /* ---------- 메인 3단 리스트의 겨울 세일 칸 ---------- */
 .wt-rank-off { font-family: var(--font-num); font-weight: var(--num-weight); letter-spacing: var(--num-ls); color: var(--wt-sale); }
 
-.wt-rank-sub { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-/* 데스크톱: 겨울 세일 칸만 살짝 띄우고 네 모서리에 괄호 (시안 ④) */
-@media (min-width: 768px) {
-  .wt-col { position: relative; padding: 18px; margin: -18px; background: #1A1916; border-radius: 4px; }
-  .wt-col::after { content: ""; position: absolute; inset: -8px; pointer-events: none;
-    background: linear-gradient(var(--brand), var(--brand)) top left / 18px 3px no-repeat, linear-gradient(var(--brand), var(--brand)) top left / 3px 18px no-repeat,
-      linear-gradient(var(--brand), var(--brand)) top right / 18px 3px no-repeat, linear-gradient(var(--brand), var(--brand)) top right / 3px 18px no-repeat,
-      linear-gradient(var(--brand), var(--brand)) bottom left / 18px 3px no-repeat, linear-gradient(var(--brand), var(--brand)) bottom left / 3px 18px no-repeat,
-      linear-gradient(var(--brand), var(--brand)) bottom right / 18px 3px no-repeat, linear-gradient(var(--brand), var(--brand)) bottom right / 3px 18px no-repeat; }
-}
+/* 겨울 세일 칸은 다른 칸보다 한 톤 푸른 패널 */
+.wt-col { background: var(--wt-col); border-color: var(--wt-col-line); }
+.wt-col .mn-rank-big-cap { background: var(--wt-cap-bg); }
+.wt-col .mn-rank-sub { color: var(--wt-ice); }
 
 /* ---------- 전용 페이지 ---------- */
 .wt-page { position: relative; }
-.wt-page .wt-snow { height: 620px; --drop: 660px; z-index: 0; }
-.wt-page-inner { position: relative; z-index: 1; padding-top: 72px; display: flex; flex-direction: column; gap: 56px; }
+.wt-page-inner { position: relative; z-index: 1; box-sizing: border-box; max-width: var(--wrap); margin-inline: auto; padding: 124px var(--gutter) 80px; display: flex; flex-direction: column; gap: 56px; }
 .wt-top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 48px; }
 .wt-top-text { flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
 .wt-top-eyebrow, .wt-hero-eyebrow { letter-spacing: 0; word-spacing: .1em; }
 .wt-top-eyebrow { margin: 0; font-size: 15px; font-weight: 700; color: var(--brand-ink); }
 .wt-top-h1 { margin: 0; font-size: 52px; font-weight: 900; letter-spacing: -0.035em; line-height: 1.15; word-break: keep-all; }
 .wt-top-sub { margin: 0; max-width: 560px; font-size: 18px; line-height: 1.65; font-weight: 500; color: var(--ink-nav); word-break: keep-all; }
-.wt-top-media { flex: 1 1 400px; min-width: 0; padding: 8px; }
-.wt-trailer { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--surface); border-radius: 4px; aspect-ratio: 16 / 9; overflow: hidden; cursor: pointer; font: inherit; color: inherit; }
-.wt-trailer:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 4px; }
-.wt-trailer img, .wt-trailer video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-.wt-trailer video { opacity: 0; transition: opacity .6s; }
-.wt-trailer video.is-live { opacity: 1; }
-.wt-trailer-play { position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(20, 19, 17, .7); border: 1px solid rgba(244, 241, 234, .3); display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.wt-trailer-name { position: absolute; left: 0; bottom: 0; padding: 14px; font-size: 14px; font-weight: 700; color: var(--ink); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); pointer-events: none; }
-.wt-trailer-link { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--brand-ink); text-decoration: none; }
+.wt-top-media { flex: 1 1 460px; min-width: 0; padding-top: 14px; display: flex; }
 
 .wt-tabs { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .wt-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; font-family: inherit; font-size: 15px; font-weight: 700; border-radius: 4px; cursor: pointer; color: var(--ink-nav); background: var(--surface); border: 1px solid var(--line-strong); }
@@ -120,6 +181,10 @@
 .wt-tab-n { font-family: var(--font-num); font-weight: var(--num-weight); font-size: 14px; letter-spacing: var(--num-ls); opacity: .7; }
 
 .wt-sec { display: flex; flex-direction: column; gap: 24px; }
+.wt-night .wt-sec { padding: 30px 30px 34px; background: var(--wt-panel); border: 1px solid var(--wt-panel-line); border-radius: 12px; }
+.wt-night .wt-tabs { border-bottom: 0; padding-bottom: 8px; }
+.wt-night .wt-top-eyebrow { color: var(--wt-ice-2); }
+.wt-night .wt-sec-head p, .wt-night .wt-players, .wt-night .wt-was, .wt-night .wt-nosale { color: #B9C2D0; }
 .wt-sec-head h2 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -0.03em; }
 .wt-sec-head p { margin: 6px 0 0; font-size: 15px; color: var(--ink-muted); }
 .wt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 40px 24px; }
@@ -176,7 +241,8 @@ html[data-wt-seen] .wt-thaw { display: none; }
 .wt-r3 { animation-delay: 1.05s; }
 
 @media (max-width: 767px) {
-  .wt-page-inner { padding-top: 16px; }
+  .wt-page-inner { padding: 92px 16px 56px; }
+  .wt-night .wt-sec { padding: 20px 16px 24px; }
   .wt-top { gap: 28px; }
   .wt-top-h1 { font-size: 36px; }
   .wt-top-sub { font-size: 16px; }
@@ -186,10 +252,18 @@ html[data-wt-seen] .wt-thaw { display: none; }
   .wt-foot { padding: 20px; }
 }
 
+/* 전용 페이지 아래쪽 종료 안내 — 마을 풍경 위 */
+.wt-end { margin-top: 40px; min-height: 400px; }
+.wt-end .wt-end-body { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 24px 0; text-align: center; }
+.wt-end-title { font-size: 30px; line-height: 1.3; font-weight: 900; letter-spacing: -0.03em; }
+.wt-end-sub { font-size: 15px; color: var(--wt-ice-text); }
+.hm-cta.wt-town { min-height: 420px; }
+.hm-cta.wt-town .hm-cta-inner { padding: 20px 24px 0; }
+@media (max-width: 767px) { .wt-end-title { font-size: 24px; } .hm-cta.wt-town { min-height: 360px; } .wt-end { min-height: 340px; } }
+
 @media (prefers-reduced-motion: reduce) {
   .wt-flake, .wt-gs, .wt-thaw, .wt-thaw img, .wt-r1, .wt-r2, .wt-r3 { animation: none !important; }
   .wt-thaw { display: none; }
   .wt-frost, .wt-gf, .wt-say, .wt-ov, .wt-banner-go { transition: none; }
-  .wt-hero .mn-hero-media video, .wt-trailer video { transition: none; }
+  .wt-win-pane video { transition: none; }
 }
-.wt-trailer-wrap { display: flex; flex-direction: column; }

@@ -3,10 +3,10 @@ import HomeSections, { HomeFirstSection } from './HomeSections';
 import { SITE_NAME, SITE_ALT_NAMES, SITE_URL, SITE_META_DESCRIPTION } from '../../lib/site';
 import { getHotChart } from '../../lib/hotChart';
 import { getPopularPosts } from '../../lib/community';
-import { getStreamerNamesByGame } from '../../lib/streamerVideos';
 import { getStreamerTheme } from '../../lib/streamerTheme';
 import { getHomeCurators } from '../../lib/curators';
 import { getPeopleRecs, getHomeExcludedIds } from '../../lib/peopleRecs';
+import HomeCta from './HomeCta';
 import { getCovers, getHeroFeatured, getHomeLists } from '../../lib/homeMain';
 import { getWinterData } from '../../lib/winterSaleData';
 import { toWinterHome } from '../../lib/winterSaleBuild';
@@ -29,27 +29,24 @@ const websiteJsonLd = {
 
 export default async function HomePage({ member = false }: { member?: boolean }) {
   // 전체 게임 목록은 여기서 보내지 않는다 — 검색·필터용 목록은 첫 화면 뒤에 /api/games/list로 따로 받음 (lib/gameIndex)
-  // 인기 차트(lib/hotChart, 기존 "지금 뜨는 게임" 순위)는 로그인 후 순위 섹션과, 방문자 히어로의 대표 게임 후보(인기 순위)에 쓴다
-  const [hot, popularPosts] = await Promise.all([
+  // 인기 차트(lib/hotChart, 기존 "지금 뜨는 게임" 순위)는 방문자 히어로의 대표 게임 후보(인기 순위)와 인원별 추천에서 뺄 게임에 쓴다
+  // 순위 칸(많이 하는 게임·출시 예정·다시 뜨는 중)은 lib/homeMain getHomeLists — 많이 하는 게임은 실제 동시 접속자 순(lib/playerRank)
+  const [hot, popularPosts, lists] = await Promise.all([
     getHotChart().catch(() => ({ tabs: [], top10Ids: [] as string[] })),
     getPopularPosts().catch(() => []),
+    getHomeLists().catch(() => null),
   ]);
   const hotAllIds = (hot.tabs.find((t) => t.key === 'all') ?? hot.tabs[0])?.items.map((i) => i.id) ?? [];
 
-  // 인기 차트에 보이는 게임들의 스트리머를 한 번에 읽어 붙인다 (실패해도 배지만 빠짐)
-  const names = await getStreamerNamesByGame([...new Set(hot.tabs.flatMap((t) => t.items.map((i) => i.id)))]).catch(() => new Map<string, string[]>());
-  const hotTabs = hot.tabs.map((t) => ({ ...t, items: t.items.map((i) => ({ ...i, streamers: names.get(i.id) ?? [] })) }));
-
   // 인원별 추천 — 순위 섹션에 나오는 게임(모든 탭 10위까지)과 겹치는 건 뺀다. 실패하면 줄만 빠짐
-  const hotShown = [...new Set(hot.tabs.flatMap((t) => t.items.map((i) => i.id)))];
+  const hotShown = [...new Set([...hot.tabs.flatMap((t) => t.items.map((i) => i.id)), ...(lists ? Object.values(lists).flat().map((r) => r.id) : [])])];
   // 겨울 세일 기획전(components/winter) — 기간 중에만 읽는다. 종료 시각은 lib/winterSale 한 곳. 읽지 못하면 평소 메인 그대로
   const winterOn = isWinterSaleActive();
-  const [peopleRecs, hero, homeExcluded, curators, lists, streamerTheme, winterData] = await Promise.all([
+  const [peopleRecs, hero, homeExcluded, curators, streamerTheme, winterData] = await Promise.all([
     getPeopleRecs(hotShown).catch(() => null),
     member ? null : getHeroFeatured(hotAllIds).catch(() => null),
     member ? getHomeExcludedIds().catch(() => [] as string[]) : ([] as string[]), // 개인 추천에서 뺄 게임 — 로그인 전용
     getHomeCurators().catch(() => null),
-    getHomeLists((hotTabs.find((t) => t.key === 'friends') ?? hotTabs.find((t) => t.key === 'all'))?.items ?? []),
     // 스트리머 협동은 조건에 맞는 게임 전부 (가로 스크롤 줄)
     getStreamerTheme().catch(() => null),
     winterOn ? getWinterData().catch(() => null) : null,
@@ -70,6 +67,7 @@ export default async function HomePage({ member = false }: { member?: boolean })
         peopleReady={!!peopleRecs}
         firstSection={<HomeFirstSection peopleRecs={peopleRecs} member={member} homeExcluded={homeExcluded} />}
         sections={lists ? <HomeSections lists={lists} popularPosts={popularPosts} streamerTheme={streamerTheme} curators={curators} winter={winter} winterOn={winterOn} /> : undefined}
+        cta={lists ? <HomeCta winterOn={winterOn && !!winter} /> : undefined}
         hero={hero}
         winter={winter}
         winterOn={winterOn && !!winter}

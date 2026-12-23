@@ -15,7 +15,7 @@ import LibraryLink from '../LibraryLink';
 import PeopleTabs from './PeopleTabs';
 import PeopleChips from './PeopleChips';
 
-// 메인 "N인 추천 게임" — 서버가 인원 4종 후보를 한 번에 보냈으므로 인원 탭을 눌러도 이동·추가 요청 없이 바로 바뀐다
+// 메인 "오늘 몇 명이야?"(인원별 추천) — 서버가 인원 4종 후보를 한 번에 보냈으므로 인원 탭을 눌러도 이동·추가 요청 없이 바로 바뀐다
 // 후보(재부상 + 신작, 날짜 시드 순서)에서 필터 칩(무료·출시 전 데모·지금 할인 중)을 거치고, 내 PC 토글이 켜져 있으면 최소 사양 통과 게임만 거른 뒤(규칙은 lib/peopleShow) 앞 6개를 세로 표지 카드로
 // 6장은 컨테이너 폭에 딱 맞는 격자(데스크톱 6열 · 태블릿 3열 · 휴대폰 2~3열) — 가로 스크롤이 없어 잘리는 카드가 없다
 const SHOW = 6;
@@ -44,7 +44,7 @@ export default function PeopleSection({ recs }: { recs: Data | null }) {
       {/* 머리 한 줄: 제목 → 인원 탭 → 세로 구분선 → 빠른 필터 칩 → 맨 오른쪽 "더 보기 →" (좁으면 줄바꿈) */}
       <div className="mn-people-head">
         <div className="mn-people-top">
-          <h2 id="mn-people-title" className="mn-people-title">{peopleLabel(n)} 추천</h2>
+          <h2 id="mn-people-title" className="mn-people-title">오늘 몇 명이야?</h2>
           <a href={trendingHref(n, myPcActive)} className="sec-more mn-people-more">더 보기 →</a>
         </div>
         <PeopleTabs />
@@ -59,7 +59,7 @@ export default function PeopleSection({ recs }: { recs: Data | null }) {
       )}
       {!recs ? null : games.length > 0 ? (
         <ul className="mn-grid mn-grid-people" aria-label={`${peopleLabel(n)} 추천 게임 목록`}>
-          {games.map((g, i) => <li key={g.id}><PosterCard compact game={g} eager={i < 3} tourId={i === 0 ? 'first-card' : undefined} badge={posterBadge(g, recs.badges[g.id])} /></li>)}
+          {games.map((g, i) => <li key={g.id}><PosterCard compact people={n} game={g} eager={i < 3} tourId={i === 0 ? 'first-card' : undefined} badge={posterBadge(g, recs.badges[g.id])} /></li>)}
         </ul>
       ) : (
         <p className="mn-note">

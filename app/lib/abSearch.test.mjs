@@ -93,8 +93,8 @@ test('정렬 기본값: 누구랑·어떻게·뭐 할까 중 하나라도 있으
   assert.equal(sortOf({ ...EMPTY_QUERY, n: 2, sort: 'recent' }), 'recent');
 });
 
-test('정렬: 인기순(heat_rank) · sort=pop 읽기·쓰기', () => {
-  const H = [{ ...G[0], heat_rank: 3 }, { ...G[1], heat_rank: 1 }, { ...G[2], heat_rank: null }];
+test('정렬: 많이 하는 순(접속자) · sort=pop 읽기·쓰기', () => {
+  const H = [{ ...G[0], current_players: 100, review_total: 80 }, { ...G[1], current_players: 900, review_total: 80 }, { ...G[2], current_players: 0, review_total: 9000, heat_rank: 1 }];
   assert.deepEqual(sortGames(H, { ...EMPTY_QUERY, sort: 'pop' }, NO_TAGS).map((g) => g.id), [H[1].id, H[0].id, H[2].id]);
   assert.equal(sortOf({ ...EMPTY_QUERY, sort: 'pop' }), 'pop');
   assert.equal(queryToParams({ ...EMPTY_QUERY, sort: 'pop' }), 'sort=pop');

@@ -1,5 +1,5 @@
 // 메인 "스트리머들이 밤새운 협동 게임" — 선정은 lib/streamerTheme (6개 미만이면 theme이 null → 통째로 숨김, 조건에 맞는 게임 전부)
-// 16:9 영상 썸네일 카드 한 줄 가로 스크롤(HScrollRow): 썸네일은 첫 스트리머의 대표 영상(YouTube 새 탭), 아래에 겹친 스트리머 아바타 + 게임명(상세 페이지 링크) / 스트리머 이름
+// 데스크톱: 큰 영상 1개 + 작은 영상 4개 격자(영상이 5개보다 적어도 빈칸 없이 채움), 휴대폰: 16:9 영상 썸네일 카드 한 줄 가로 스크롤(HScrollRow): 썸네일은 첫 스트리머의 대표 영상(YouTube 새 탭), 아래에 겹친 스트리머 아바타 + 게임명(상세 페이지 링크) / 스트리머 이름
 // 아바타는 스트리머 채널에 프로필 이미지 칸이 없어 이름 첫 글자로 그린다
 import GameLink from '../../GameLink';
 import { PlayIcon } from './icons';
@@ -34,7 +34,7 @@ function Card({ g, eager }: { g: ThemeGame; eager: boolean }) {
 export default function Streamers({ theme }: { theme: StreamerTheme | null }) {
   if (!theme?.games.length) return null;
   return (
-    <HScrollRow id="mn-streamer-title" title="스트리머가 밤새운 게임" label="스트리머 협동 게임 목록" perDesktop={3.3} perMobile={1.2}>
+    <HScrollRow id="mn-streamer-title" title="스트리머가 밤새운 게임" label="스트리머 협동 게임 목록" perDesktop={3.3} perMobile={1.2} feature={theme.games.length}>
       {theme.games.map((g, i) => <Card key={g.id} g={g} eager={i < EAGER} />)}
     </HScrollRow>
   );

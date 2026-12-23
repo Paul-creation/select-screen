@@ -1,5 +1,5 @@
 // 게임 카드(메인 공통) — 세로 표지 2:3(반경 4px, 안쪽 1px 테두리) 위 왼쪽 위 배지 → 이름(15px 굵게) → 정보 줄(13px: 인원·진입장벽, 평가) → 할인 배지 + 가격. 카드 전체가 링크
-// compact: 포스터 + 게임명(한 줄)만 — 정보 줄·가격·배지를 그리지 않는다 ("N인 추천 게임"). hideMeta: 정보 줄(인원·진입장벽·평가)만 뺀다 (개인 추천)
+// compact: 포스터 + 게임명(한 줄)만 — 정보 줄·배지를 그리지 않는다. people(2~5)을 주면 할인율·가격과 "넷이 ₩21,360"(지금 가격 × 인원) 줄이 더 붙는다 ("오늘 몇 명이야?"). hideMeta: 정보 줄(인원·진입장벽·평가)만 뺀다 (개인 추천)
 // 마우스를 올리거나 키보드 포커스가 오면 표지에 선택 괄호가 바깥에서 안으로 들어온다 (GameLink의 .sb-group + PosterImage의 괄호, 크기는 표지 크기에 맞춰 자동)
 // 값이 없는 줄은 숨긴다 (지어내지 않음). 게임 칸 모양은 목록(gameIndex)·카드 조회와 같은 느슨한 모양
 import GameLink from '../../GameLink';
@@ -9,6 +9,7 @@ import { playersText } from '../../../lib/players';
 import { barrierLabel } from '../../../lib/cardInfo';
 import { gameName } from '../../../lib/gameName';
 import { isComingSoon, comingSoonLabel } from '../../../lib/release';
+import { peopleTotalLabel } from '../../../lib/peopleTotal';
 
 export type PosterBadge = '요즘 뜨는 중' | '다시 뜨는 중' | '신작';
 const BADGES: PosterBadge[] = ['요즘 뜨는 중', '다시 뜨는 중', '신작'];
@@ -20,7 +21,7 @@ export const posterBadge = (game: Record<string, unknown>, badges?: string[]): P
   BADGES.find((b) => badges?.includes(b)) ?? TREND_LABEL[game.trend_badge as string] ?? null;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 게임 카드 칸은 목록(gameIndex)과 같은 느슨한 모양
-export default function PosterCard({ game, badge = null, eager = false, tourId, showOriginal = false, compact = false, hideMeta = false, saleOverlay = false }: { game: any; badge?: PosterBadge | null; eager?: boolean; tourId?: string; showOriginal?: boolean; compact?: boolean; hideMeta?: boolean; saleOverlay?: boolean }) {
+export default function PosterCard({ game, badge = null, eager = false, tourId, showOriginal = false, compact = false, hideMeta = false, saleOverlay = false, people }: { game: any; badge?: PosterBadge | null; eager?: boolean; tourId?: string; showOriginal?: boolean; compact?: boolean; hideMeta?: boolean; saleOverlay?: boolean; people?: number }) {
   const price = getPriceInfo(game);
   const players = playersText(game);
   const barrier = barrierLabel(game);
@@ -39,7 +40,7 @@ export default function PosterCard({ game, badge = null, eager = false, tourId, 
       <span className="mn-card-name">{gameName(game)}</span>
       {!compact && !hideMeta && meta && <span className="mn-card-meta">{meta}</span>}
       {!compact && !hideMeta && pct && <span className="mn-card-rating">{summary ? `${summary} ` : ''}{pct}%</span>}
-      {!compact && <span className="mn-card-price">
+      {(!compact || people != null) && <span className="mn-card-price">
         {isComingSoon(game) ? (
           <span>{comingSoonLabel(game)}</span>
         ) : game.is_free ? (
@@ -50,10 +51,11 @@ export default function PosterCard({ game, badge = null, eager = false, tourId, 
           <>
             {price.discount > 0 && <span className="mn-sale">-{price.discount}%</span>}
             <span>{price.formattedFinal}</span>
-            {showOriginal && price.discount > 0 && <s className="mn-card-was">{price.formattedOriginal}</s>}
+            {(showOriginal || people != null) && price.discount > 0 && <s className="mn-card-was">{price.formattedOriginal}</s>}
           </>
         ) : null}
       </span>}
+      {people != null && !isComingSoon(game) && (() => { const t = peopleTotalLabel(game, price?.final, people); return t ? <span className="mn-card-total">{t}</span> : null; })()}
     </GameLink>
   );
 }
