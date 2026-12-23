@@ -26,7 +26,7 @@ const MODEL = 'claude-haiku-5-5'; // 생각(thinking)은 끈다 — 켜 두면 m
 const LIMIT_ANON = 10; // 시간당
 const LIMIT_USER = 30;
 const LIMIT_MESSAGE = '잠깐 쉬었다가 다시 눌러주세요';
-const MAX_BATCHES = 8; // 후보를 60개씩 최대 480개까지만 읽는다
+const READ_PARALLEL = 3; // 후보를 BATCH개씩 읽되 동시에 이만큼씩 (조회가 한꺼번에 몰리지 않게)
 
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
@@ -94,21 +94,24 @@ export async function POST(req: NextRequest) {
     const [tree, owned] = await Promise.all([treeP, ownedP]);
     const env = { ...filterEnv(tree), owned: owned ? (a: number | null | undefined) => (a == null ? false : owned.has(Number(a))) : null };
     const { ctx } = env;
-    let ranked: any[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
-    const loaded: any[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
-    const seen = new Set<string>();
-    const fill = async (ids: string[]) => {
-      for (let i = 0; i < MAX_BATCHES * BATCH && i < ids.length; i += BATCH) {
-        const part = ids.slice(i, i + BATCH).filter((id) => !seen.has(id));
-        part.forEach((id) => seen.add(id));
-        loaded.push(...(await loadGames(part)));
-        ranked = rankCandidates(loaded, input, env, new Set(), exclude).ranked;
-        if (ranked.filter((g) => !exclude.has(g.id)).length >= WINDOW) return;
+    // 조건에 맞는 id 전체를 BATCH개씩 읽은 다음 한 번에 줄 세운다 — 인기순으로 읽다 WINDOW개가 차면 멈추던 방식은 인기 편향을 한 번 더 걸었다
+    const load = async (ids: string[]) => {
+      const games: any[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
+      for (let i = 0; i < ids.length; i += BATCH * READ_PARALLEL) {
+        const parts = Array.from({ length: READ_PARALLEL }, (_, k) => ids.slice(i + k * BATCH, i + (k + 1) * BATCH)).filter((p) => p.length);
+        for (const part of await Promise.all(parts.map((p) => loadGames(p)))) games.push(...part);
       }
+      return games;
     };
-    await fill(await poolIds(input, tree));
-    if (rankCandidates(loaded, input, env, new Set(), exclude).moodRelaxed) await fill(await poolIds(input, tree, false)); // 분위기에 맞는 게임이 모자라면 분위기를 풀고 채운다
-    return { tree, owned, ctx, ranked };
+    const poolMain = await poolIds(input, tree);
+    let loaded = await load(poolMain);
+    let ranked = rankCandidates(loaded, input, env, new Set(), exclude);
+    if (ranked.moodRelaxed) { // 분위기에 맞는 게임이 모자라면 분위기를 풀고 채운다
+      const seen = new Set(poolMain);
+      loaded = [...loaded, ...(await load((await poolIds(input, tree, false)).filter((id) => !seen.has(id))))];
+      ranked = rankCandidates(loaded, input, env, new Set(), exclude);
+    }
+    return { tree, owned, ctx, ranked: ranked.ranked };
   })();
   dataP.catch(() => {}); // 캐시·횟수 제한으로 먼저 끝나는 경우의 처리되지 않은 오류 방지
 

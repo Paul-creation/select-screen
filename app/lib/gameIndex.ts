@@ -20,7 +20,7 @@ export const INDEX_FIELDS = `
   min_players, max_players, recommended_players, solo_playable,
   has_online_coop, has_local_coop, has_pvp,
   entry_barrier, solo_mode, party_max, session_max, multiplayer_host,
-  is_free, price_type, lowest_price, steam_appid, source, cover_image_url, card_image_url, heat_rank, current_players,
+  is_free, price_type, lowest_price, steam_appid, source, cover_image_url, card_image_url, heat_rank, current_players, release_date,
   spec_parsed, activities_confirmed, activities_unsure, description, description_ko,
   review_summary, review_positive_percent, review_total, korean_support, genres, themes,
   price_history(price, discount_percent, checked_at, currency, original_price, sale_ends_at)

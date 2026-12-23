@@ -6,6 +6,7 @@
 // 예전 /?players=…&sale=1 같은 주소도 같은 파서가 읽는다(옛 키는 새 키로 바뀌어 serialize된다) — proxy.ts가 / 의 옛 주소를 308로 /find에 보낼 때 쓴다
 // 전부 DB 값으로만 판정하고 AI는 쓰지 않는다. 인원·한국어·무료는 값이 비어 있으면 통과, 나머지는 값이 있어야 통과
 import { rankByPlayers } from './playerRank.ts';
+import { FIT, FIT_HOW, FIT_PLAYERS, FIT_POP, FIT_QUALITY, FIT_WEIGHTS, QUALIFY, ROLES } from './findConst.ts';
 
 export const MAX_N = 16;
 export const PRICE_STEP = 5000;
@@ -81,8 +82,9 @@ export type BarrierKey = '낮음' | '보통' | '높음';
 export const BARRIERS: [BarrierKey, string][] = [['낮음', 'low'], ['보통', 'mid'], ['높음', 'high']];
 
 // 정렬 — 기본값은 요약 바 조건(누구랑·어떻게·뭐 할까)이 하나라도 있으면 잘 맞는 순, 없으면 뜨는 순
+// 화면 버튼은 SORTS 5개. 'recent'(최근 추가순)는 버튼만 없애고 예전 주소(sort=recent)는 계속 읽는다
 export type SortKey = 'fit' | 'hot' | 'pop' | 'recent' | 'discount' | 'price';
-export const SORTS: [SortKey, string][] = [['fit', '잘 맞는 순'], ['hot', '뜨는 순'], ['pop', '많이 하는 순'], ['recent', '최근 추가순'], ['discount', '할인 큰 순'], ['price', '낮은 가격순']];
+export const SORTS: [SortKey, string][] = [['fit', '잘 맞는 순'], ['hot', '뜨는 순'], ['pop', '많이 하는 순'], ['discount', '할인 큰 순'], ['price', '낮은 가격순']];
 export type ViewKey = 'row' | 'card';
 
 export type GenreMode = 'all' | 'any'; // 장르를 여러 개 골랐을 때: all = 고른 장르를 모두 가진 게임, any = 하나라도 가진 게임
@@ -129,7 +131,7 @@ const isHow = (v: string | null): v is HowKey => !!v && HOWS.some((h) => h.key =
 const isGenre = (v: string): v is GenreKey => GENRES.some((g) => g.key === v);
 const isOpt = (v: string): v is OptKey => OPTS.some((o) => o.key === v);
 const isNet = (v: string): v is NetKey => NETS.some(([k]) => k === v);
-const isSort = (v: string | null): v is SortKey => SORTS.some(([k]) => k === v);
+const isSort = (v: string | null): v is SortKey => v === 'recent' || SORTS.some(([k]) => k === v);
 const uniq = <T,>(a: T[]) => [...new Set(a)];
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
@@ -434,20 +436,136 @@ export const byHeat = (a: AbGame, b: AbGame) => (a.heat_rank ?? Infinity) - (b.h
 // 뜨는 순 — 판정 점수 높은 순 (점수가 같거나 없으면 인기순)
 export const byTrendScore = (a: AbGame, b: AbGame) => (b.trend_score ?? -Infinity) - (a.trend_score ?? -Infinity) || byHeat(a, b);
 
-// 잘 맞는 순 점수 — 고른 조건에 맞는 이유(✓)는 +1, 알아둘 점(⚠)은 -1. 같으면 인기순
-export const fitScore = (g: AbGame, q: AbQuery, ctx: AbCtx) => badgesFor(g, q, ctx, 99).reduce((s, b) => s + (b.ok ? 1 : -1), 0);
+// ---------- 자격 심사 ----------
+// 스팀 리뷰 minReviews개 미만이거나 긍정 minPercent% 미만이면 통과하지 못한다. 스팀 게임이 아니면(steam_appid 없음) 리뷰가 없는 게 당연해서 심사하지 않는다
+export const reviewPercentOf = (g: AbGame): number | null => (typeof g.review_percent === 'number' ? g.review_percent : typeof g.review_positive_percent === 'number' ? g.review_positive_percent : null);
+export const isSteamGame = (g: AbGame) => g.steam_appid != null && g.steam_appid !== '';
+export function qualifies(g: AbGame): boolean {
+  if (!isSteamGame(g)) return true;
+  return (g.review_total ?? 0) >= QUALIFY.minReviews && (reviewPercentOf(g) ?? 0) >= QUALIFY.minPercent;
+}
+// 통과한 게임을 앞으로 (각각 받은 순서 유지) — 목록에서 빼지 않는다
+const qualifiedFirst = <T,>(rows: T[], ok: (r: T) => boolean): T[] => [...rows.filter(ok), ...rows.filter((r) => !ok(r))];
 
-export function sortGames(list: AbGame[], q: AbQuery, ctx: AbCtx): AbGame[] {
+// ---------- 잘 맞는 순 점수 ----------
+// 숫자는 전부 findConst.ts. 쉬움·할인·무료·한국어(고른 조건이 아닌 것)는 점수에 넣지 않는다 (한국어 미지원만 작은 감점)
+export type FitBreakdown = { players: number; how: number; quality: number; pop: number; koPenalty: number; total: number };
+
+const ruleHits = (g: AbGame, r: Rule, ctx: AbCtx) =>
+  [hasAny(g.genres, r.genres), hasAny(g.themes, r.themes), hasAny(g.activities_confirmed, r.acts), !!r.tags && ctx.hasTag(g, r.tags)].filter(Boolean).length;
+
+// 한 명수 n에 대한 곡선 (0~1)
+function playersCurve(g: AbGame, n: number): number {
+  const P = FIT_PLAYERS;
+  if (n <= 1) {
+    if (g.solo_mode === 'story') return P.soloStory;
+    if (g.solo_mode === 'possible' || g.solo_playable === true) return P.soloPossible;
+    return P.soloOther;
+  }
+  const max = maxOf(g);
+  let s: number;
+  if (max == null) s = P.far;
+  else if (max < n) s = 0;
+  else if (max === n) s = P.exact;
+  else if (max <= n + P.nearSpan) s = P.near;
+  else if (max <= 2 * n) s = P.wide;
+  else s = P.far;
+  return g.has_local_coop && !g.has_online_coop ? s * P.localOnlyMul : s;
+}
+
+function playersScore(g: AbGame, q: AbQuery): number {
+  const P = FIT_PLAYERS;
+  if (q.n == null && q.nTo == null) return P.none;
+  if (q.nTo == null) return playersCurve(g, q.n!);
+  const lo = Math.max(q.n ?? 1, 1);
+  const hi = Math.max(lo, Math.min(q.nTo, P.rangeMaxN));
+  let ok = 0;
+  for (let i = lo; i <= hi; i++) if (fitsPlayers(g, i)) ok++;
+  return P.rangeSupport * (ok / (hi - lo + 1)) + P.rangeLo * playersCurve(g, lo);
+}
+
+function howScore(g: AbGame, q: AbQuery, ctx: AbCtx): number {
+  const H = FIT_HOW;
+  if (!q.how || q.how === 'any') return H.none;
+  if (q.how === 'coop') return g.has_online_coop ? H.onlineCoop : g.has_local_coop ? H.localOnly : 0;
+  if (q.how === 'pvp') return g.has_pvp ? H.pvp : 0;
+  const hits = ruleHits(g, HOW_RULES[q.how], ctx);
+  return hits >= 2 ? H.manyReasons : hits === 1 ? H.oneReason : 0;
+}
+
+function qualityScore(g: AbGame): number {
+  const Q = FIT_QUALITY;
+  const pct = reviewPercentOf(g);
+  const total = g.review_total;
+  const b = pct != null && typeof total === 'number' && total >= 0
+    ? ((pct / 100) * total + Q.priorCount * Q.priorRate) / (total + Q.priorCount)
+    : Q.missing;
+  return clamp((b - Q.floor) / Q.span, 0, 1);
+}
+
+// 인기 — 지금 접속자의 로그값 (heat_rank는 쓰지 않는다)
+function popScore(g: AbGame): number {
+  const cp = g.current_players;
+  return typeof cp === 'number' && cp >= 1 ? clamp(Math.log(cp) / Math.log(FIT_POP.playersMax), 0, 1) : 0;
+}
+
+export function fitBreakdown(g: AbGame, q: AbQuery, ctx: AbCtx): FitBreakdown {
+  const players = playersScore(g, q);
+  const how = howScore(g, q, ctx);
+  const quality = qualityScore(g);
+  const pop = popScore(g);
+  const koPenalty = g.no_korean === true ? FIT.koPenalty : 0;
+  const total = FIT_WEIGHTS.players * players + FIT_WEIGHTS.how * how + FIT_WEIGHTS.quality * quality + FIT_WEIGHTS.pop * pop - koPenalty;
+  return { players, how, quality, pop, koPenalty, total };
+}
+
+export const fitScore = (g: AbGame, q: AbQuery, ctx: AbCtx) => fitBreakdown(g, q, ctx).total;
+
+// ----- 날짜 (전부 KST "YYYY-MM-DD") -----
+export const kstDay = (now: Date = new Date()) => new Date(now.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+const dayNo = (ymd: string) => Date.parse(`${ymd.slice(0, 10)}T00:00:00Z`) / 86400000;
+// 출시 후 며칠인가 — 출시일을 모르거나 아직 안 나왔으면 null
+export function daysSinceRelease(g: AbGame, now: Date = new Date()): number | null {
+  if (typeof g.release_date !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(g.release_date) || soon(g)) return null;
+  const age = dayNo(kstDay(now)) - dayNo(g.release_date);
+  return age >= 0 ? age : null;
+}
+// 지금 뜨는 중 — 출시 newDays일 이내 신작이거나 급상승 중(trend_badge rising_*)
+export function isRising(g: AbGame, now: Date = new Date()): boolean {
+  if (g.trend_badge === 'rising_old' || g.trend_badge === 'rising_recent') return true;
+  const age = daysSinceRelease(g, now);
+  return age != null && age <= ROLES.newDays;
+}
+
+const hashOf = (s: string) => {
+  let h = 2166136261; // FNV-1a 32비트
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+};
+const byId = (a: AbGame, b: AbGame) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+export type FitRow = { g: AbGame; total: number; players: number; qualified: boolean };
+
+// 잘 맞는 순 줄 — 자격을 통과한 게임이 먼저, 그 안에서 total을 구간(bucket)으로 묶어 높은 구간 먼저, 같은 구간 안은 hash(id + KST 오늘 날짜) 순서
+// (같은 날엔 같은 순서, 날이 바뀌면 달라진다). 구간 키를 미리 계산해 두고 비교하므로 비교 함수는 전이적이다
+export function fitRows(list: AbGame[], q: AbQuery, ctx: AbCtx, now: Date = new Date()): FitRow[] {
+  const day = kstDay(now);
+  const rows = list.map((g) => {
+    const b = fitBreakdown(g, q, ctx);
+    return { g, total: b.total, players: b.players, qualified: qualifies(g), h: hashOf(`${g.id}${day}`), bucket: Math.floor(b.total / FIT.bucket + 1e-9) };
+  });
+  rows.sort((a, b) => b.bucket - a.bucket || a.h - b.h || byId(a.g, b.g));
+  return qualifiedFirst(rows, (r) => r.qualified).map(({ g, total, players, qualified }) => ({ g, total, players, qualified }));
+}
+
+export function sortGames(list: AbGame[], q: AbQuery, ctx: AbCtx, now?: Date): AbGame[] {
   switch (sortOf(q)) {
     case 'recent': return [...list]; // 목록이 이미 최근 추가순
     case 'discount': return [...list].sort((a, b) => (b.price_discount ?? 0) - (a.price_discount ?? 0) || byHeat(a, b));
     case 'price': return [...list].sort((a, b) => (priceNow(a) ?? Infinity) - (priceNow(b) ?? Infinity) || byHeat(a, b));
-    case 'hot': return [...list].sort(byTrendScore);
+    case 'hot': return qualifiedFirst([...list].sort(byTrendScore), qualifies);
     case 'pop': return rankByPlayers(list);
-    case 'fit': {
-      const score = new Map(list.map((g) => [g.id, fitScore(g, q, ctx)]));
-      return [...list].sort((a, b) => score.get(b.id)! - score.get(a.id)! || byHeat(a, b));
-    }
+    case 'fit': return fitRows(list, q, ctx, now).map((r) => r.g);
   }
 }
 
@@ -461,8 +579,8 @@ export const countFitting = (games: AbGame[], n: number) => games.filter((g) => 
 export type Badge = { ok: boolean; text: string };
 const won = (n: number) => `₩${Math.round(n).toLocaleString('ko-KR')}`;
 
-// limit: 보여 줄 ✓ 개수 (⚠는 최대 3개). 정렬 점수는 99로 전부 센다
-export function badgesFor(g: AbGame, q: AbQuery, ctx: AbCtx, limit = 6): Badge[] {
+// limit: 보여 줄 ✓ 개수, warnLimit: 보여 줄 ⚠ 개수. 배지는 표시 전용이라 정렬 점수(fitBreakdown)와 이어지지 않는다
+export function badgesFor(g: AbGame, q: AbQuery, ctx: AbCtx, limit = 6, warnLimit = 3): Badge[] {
   const ok: Badge[] = [];
   const warn: Badge[] = [];
   const n = q.n != null && q.nTo == null ? q.n : null; // 한 명수일 때만 "N인 …" 이유를 단다
@@ -496,7 +614,7 @@ export function badgesFor(g: AbGame, q: AbQuery, ctx: AbCtx, limit = 6): Badge[]
   const b = barrierOf(g);
   if (b === '낮음') ok.push({ ok: true, text: '처음 해도 쉬움' });
   else if (b === '높음') warn.push({ ok: false, text: '진입장벽 높음' });
-  return [...ok.slice(0, limit), ...warn.slice(0, limit >= 99 ? 99 : 3)];
+  return [...ok.slice(0, limit), ...warn.slice(0, warnLimit)];
 }
 
 // "N명 다 사면 ₩합계" — 역대 최저가(lowest_price) × 인원, 무료면 "무료". 인원이 2명 미만이거나 가격을 모르면 null

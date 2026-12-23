@@ -1,5 +1,5 @@
 // /find 결과 계산 — 순수 규칙(abSearch.ts)에 태그 나무·가능한 활동·내 PC·보유 게임처럼 다른 파일이 필요한 조건을 이어 붙인다
-import { matchesQuery, sortGames, whoText, HOWS, GENRES, OPTS, TRENDS, MODES, NETS, SIZES, PRICE_ALL, type AbCtx, type AbGame, type AbQuery, type KwMatcher } from './abSearch';
+import { matchesQuery, whoText, HOWS, GENRES, OPTS, TRENDS, MODES, NETS, SIZES, PRICE_ALL, type AbCtx, type AbGame, type AbQuery, type KwMatcher } from './abSearch';
 import { matchesTags } from './tagMatch';
 import { hasTag, FLAG_TAGS, isTreeTag } from './tagSearch';
 import { nameToTagId, tagName, type TagTree } from './tagTree';
@@ -8,6 +8,7 @@ import { ACTIVITIES, ACTIVITY_TAG_MAP, activityForTag, type ActivityKey } from '
 import { runsOnMyPc } from './specJudge';
 import { toUserPc, type MyPc } from './myPc';
 import { priceLabel } from './rangeFilter';
+import { rankFind } from './findRank';
 
 export type FindEnv = {
   tree: TagTree | null;
@@ -53,8 +54,9 @@ export function filterGames(games: AbGame[], q: AbQuery, env: FindEnv): AbGame[]
   });
 }
 
-// 조건에 맞는 게임을 고른 정렬로
-export const findGames = (games: AbGame[], q: AbQuery, env: FindEnv) => sortGames(filterGames(games, q, env), q, env.ctx);
+// 조건에 맞는 게임을 고른 정렬로 (잘 맞는 순이면 1~3등 역할·장르 섞기까지 — lib/findRank)
+export const findRanked = (games: AbGame[], q: AbQuery, env: FindEnv, now?: Date) => rankFind(filterGames(games, q, env), q, env.ctx, now);
+export const findGames = (games: AbGame[], q: AbQuery, env: FindEnv) => findRanked(games, q, env).games;
 
 // ---------- 적용된 필터 칩 (× 누르면 해제) ----------
 export type AppliedChip = { key: string; label: string; clear: (q: AbQuery) => AbQuery };

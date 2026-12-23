@@ -23,3 +23,9 @@ test('너무 길면 자른다', () => {
   assert.equal(t.length, BLURB_MAX);
   assert.ok(t.endsWith('…'));
 });
+test('깨진 글자(U+FFFD)가 든 글은 쓰지 않고 다음 후보로 넘긴다', () => {
+  assert.equal(blurbOf('큐레이터 \uFFFD 소개', '한국어 설명이에요', null), '한국어 설명이에요');
+  assert.equal(blurbOf(null, '깨진 \uFFFD 설명', '그래도 한국어 설명'), '그래도 한국어 설명');
+  assert.equal(blurbOf(null, '깨진 \uFFFD 설명', 'English only'), null);
+  assert.equal(blurbOf('멀쩡한 소개', '깨진 \uFFFD 설명', null), '멀쩡한 소개');
+});
