@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-12-27 (main 6be04b2)
+기준: 2026-12-27 (main 6b06cba)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 12/27: feat/pot-pick — "우리 팟" 추천 로직만 추가(app/lib/pot/potPick.ts 순수 함수, 아직 어느 화면·API에서도 안 씀). 아무도 안 가진 게임 중 new(12개월 이내·리뷰 500~5,000·긍정 90%+, 5명 이상 85%+)와 famous(리뷰 5,000 초과·85%+)를 번갈아, 2명 이상은 온라인 협동이나 PvP 필수, 진입장벽 '높음'·메인 제외·gogh·Bongo Cat 제외, 인원 상한은 peopleFit MAX_CAP과 같음, 최대 인원이 n에 가까울수록 앞에. build·test 786개 통과
 - 12/27: fix/players-and-weekly — ① 인원 점검 도구 scripts/check-players.mjs(스팀 영어 소개문 vs DB, AI 안 씀, --sql로 고칠 SQL 한 줄. 첫 점검 확실히 틀림 22건 SQL 실행 완료, 애매 127). BOMBANANA 2~4의 원인은 예전 enrich-fallback의 협동=2~4 추정(10/19에 고침). ② bulk-import가 4주 연속 0개였던 원인(appreviews 302 → 후보마다 210초 재시도)을 고쳐 리뷰를 GetItems에서 받음, 판매 순위 수집 상한 200→50. ③ 매일·매주 단계의 games 전체 조회를 scripts/lib/read-all.mjs로(Max rows 2,000, 게임 1,907). ④ 협동 신작 기준 45일·리뷰 50+·긍정 70%+·VR 필수 제외. ⑤ 매주 마지막 weekly-summary가 추가·실패·못 본 수와 그 주 게임의 인원 어긋남을 Actions·디스코드에. ⑥ /find '최근 추가순' 버튼 복귀. build·test 768개, security-check ✅158 ❌0. 다음 매주 실행(1/1)에서 새 수집·요약 확인 필요
 - 12/23: fix/og-logo — 공유 미리보기 이미지의 옛 J 상자를 공식 로고(public/select-screen_13.png)로 교체, 파일은 public/og-select-screen.png(site.ts OG_DEFAULT_IMAGE, 옛 og-default.png는 남김). 배경 캐시(scripts/insta/cache/wall.png)는 메인 폴더에 있음 — 지금 사이트에는 .mn-hero-bg가 없어 npm run og --refresh로는 다시 못 찍음. build·test 752개 통과
 - 12/23: fix/find-winter-hover — /find 겨울 호버 서리·눈·한마디를 세일 25개 게임에만 표시(winterComment, app/lib/winterSale.ts). 나머지는 표지 그대로(카드 올라감·테두리 색만), 호버 없는 기기에서는 DB 소개 두 줄까지. build·test 752개 통과
@@ -204,6 +205,7 @@
 - 메인 순서: 이벤트 배너(900px 미만에서는 한 줄 띠) → h1 → 설명 → 검색 → 인원 → 내 PC 바 → 인원별 추천 → 빠른 칩 3개 → 찜 추천 → 지금 뜨는 게임 → 이번주의 게임(h2 제목 + 이번 주 할인 마감 링크) → 스트리머 → 인기 게시물(기준 이상일 때만)
 
 ## 진행 중
+- 우리 팟: 추천 로직만 main 반영, 화면·API·DB는 아직 없음. 붙일 때 games에서 home_excluded·merged_into·entry_barrier·has_online_coop·has_pvp까지 읽어 넘기고, 보유 목록을 모르는 사람은 null로(ownedUnknownCount가 0일 때만 "처음 하는 게임" 문구)
 - 머지 후 확인 대기(사용자): fix/og-logo — 카카오 공유 디버거에서 초기화 후 카톡 미리보기에 새 이미지가 뜨는지
 - 머지 후 확인 대기(사용자): feat/find-stats — 프로덕션에서 운영자 로그인이 안 된 브라우저로 /find 검색·카드 클릭 뒤 /admin '검색 통계'에 숫자가 쌓이는지
 - SQL 실행 대기(사용자): We Were Here Forever(c7c6ca7f-8f69-4b32-b5ba-d8a23c459eab) 인원 2로 — update games set max_players = 2, party_max = 2 where id = 'c7c6ca7f-8f69-4b32-b5ba-d8a23c459eab';
