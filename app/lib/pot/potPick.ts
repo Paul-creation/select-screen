@@ -7,6 +7,18 @@ export const NEW_MIN_PERCENT = 90;
 export const NEW_MIN_PERCENT_BIG = 85; // 인원이 BIG_PARTY 이상일 때의 신작 기준
 export const BIG_PARTY = 5;
 export const FAMOUS_MIN_PERCENT = 85;
+// 인원별 친구끼리 최대 인원 상한 (5는 5명 이상, 1명은 상한 없음) — peopleFit.ts의 MAX_CAP과 같은 값 (potPick.test.mjs가 확인)
+export const MAX_CAP: Record<number, number> = { 2: 4, 3: 6, 4: 8, 5: 16 };
+export const BLOCKED_BARRIER = '높음'; // games.entry_barrier: '낮음' | '보통' | '높음' | null(통과)
+// 켜두는 앱에 가까워 이름으로 뺀 게임 (steam_appid)
+export const EXCLUDED_APPIDS: readonly number[] = [
+  3213850, // gogh: Focus with Your Avatar
+  3419430, // Bongo Cat
+];
+// 순서 섞기 가중치: 최대 인원이 n과 같음 / n+1 / 나머지
+export const WEIGHT_EXACT = 3;
+export const WEIGHT_ONE_OVER = 2;
+export const WEIGHT_OTHER = 1;
 
 export type PotKind = 'new' | 'famous';
 
@@ -21,6 +33,12 @@ export type PotGame = {
   review_total?: number | null;
   review_positive_percent?: number | null;
   hidden?: boolean | null;
+  home_excluded?: boolean | null;
+  merged_into?: string | null;
+  entry_barrier?: string | null;
+  has_online_coop?: boolean | null;
+  has_pvp?: boolean | null;
+  solo_mode?: string | null;
 };
 
 export type PotInput<T extends PotGame> = {
@@ -47,7 +65,7 @@ const monthsBefore = (day: string, months: number) => {
   return `${Math.floor(total / 12)}-${pad((total % 12) + 1)}-${pad(d)}`;
 };
 
-// 시드 + 게임 id → 순서 값 (FNV-1a 뒤에 비트 섞기). 입력 목록의 순서와 상관없이 같은 결과가 나온다
+// 시드 + 인원 + 게임 id → 순서 값 (FNV-1a 뒤에 비트 섞기). 입력 목록의 순서와 상관없이 같은 결과가 나온다
 const hash = (text: string) => {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
@@ -56,11 +74,31 @@ const hash = (text: string) => {
   return (h ^ (h >>> 16)) >>> 0;
 };
 
-const shuffle = <T extends PotGame>(games: T[], seed: string) =>
+// 친구끼리 같이 할 수 있는 최대 인원: 팀·파티 인원(party_max)이 있으면 그것, 없으면 최대 인원
+const friendsMax = (g: PotGame) => g.party_max ?? g.max_players ?? null;
+
+const weightOf = (g: PotGame, n: number) => {
+  const max = friendsMax(g);
+  return max === n ? WEIGHT_EXACT : max === n + 1 ? WEIGHT_ONE_OVER : WEIGHT_OTHER;
+};
+
+// 가중치 섞기: 게임마다 -ln(u) / 가중치가 작은 순 (u는 0~1) — 가중치가 클수록 앞에 올 확률이 높다
+const shuffle = <T extends PotGame>(games: T[], seed: string, n: number) =>
   games
-    .map((g) => ({ g, key: hash(`${seed}:${g.id}`) }))
+    .map((g) => ({ g, key: -Math.log((hash(`${seed}:${n}:${g.id}`) + 1) / 4294967297) / weightOf(g, n) }))
     .sort((a, b) => a.key - b.key || (a.g.id < b.g.id ? -1 : 1))
     .map((x) => x.g);
+
+// 오늘 모인 n명이 바로 같이 할 수 있는 게임인지 (보유·반응은 potPick에서 거른다)
+function playable(g: PotGame, n: number) {
+  if (g.hidden || g.home_excluded || g.merged_into || g.release_status !== 'released') return false;
+  if (g.entry_barrier === BLOCKED_BARRIER) return false;
+  if (g.steam_appid != null && EXCLUDED_APPIDS.includes(Number(g.steam_appid))) return false;
+  if (n >= 2 && ((g.has_online_coop !== true && g.has_pvp !== true) || g.solo_mode === 'story')) return false;
+  const max = friendsMax(g);
+  if (!max || n < (g.min_players || 1) || n > max) return false;
+  return n < 2 || max <= MAX_CAP[Math.min(n, 5)];
+}
 
 function kindOf(g: PotGame, n: number, today: string, newSince: string): PotKind | null {
   const total = g.review_total ?? 0;
@@ -80,16 +118,14 @@ export function potPick<T extends PotGame>({ games, n, ownedLists, rejectedIds =
 
   const buckets: Record<PotKind, T[]> = { new: [], famous: [] };
   for (const g of games) {
-    if (g.hidden || g.release_status !== 'released' || skip.has(g.id)) continue;
+    if (skip.has(g.id) || !playable(g, n)) continue;
     if (g.steam_appid != null && owned.has(Number(g.steam_appid))) continue;
-    const max = g.party_max ?? g.max_players;
-    if (!max || n < (g.min_players || 1) || n > max) continue;
     const kind = kindOf(g, n, today, newSince);
     if (kind) buckets[kind].push(g);
   }
 
-  const fresh = shuffle(buckets.new, seed);
-  const famous = shuffle(buckets.famous, seed);
+  const fresh = shuffle(buckets.new, seed, n);
+  const famous = shuffle(buckets.famous, seed, n);
   const items: (T & { kind: PotKind })[] = [];
   for (let i = 0; i < Math.max(fresh.length, famous.length); i++) {
     if (i < fresh.length) items.push({ ...fresh[i], kind: 'new' });
