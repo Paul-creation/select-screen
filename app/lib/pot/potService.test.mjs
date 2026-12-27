@@ -30,6 +30,7 @@ function memoryStore() {
     },
     async updateMember(memberId, seat) { Object.assign(db.members.find((m) => m.id === memberId), seat); },
     async removeMember(memberId) { db.members = db.members.filter((m) => m.id !== memberId); },
+    async removeClips() {},
     async reactions(potId) { return of(db.reactions, potId); },
     async addReaction(potId, row) {
       const mine = of(db.reactions, potId).filter((r) => same(r, row));
@@ -260,6 +261,9 @@ test('다시 고르기: 모인 사람만, 다음 날 6시 전까지, 정했던 �
 
   clock.at -= 1;
   await repick(deps, b, code, { gameId });
+  // '해봤어' 기록에는 섞이지 않는다
+  assert.deepEqual(store.db.reactions.map((r) => [r.kind, r.game_id]), [['redo', gameId]]);
+  assert.equal(store.db.reactions.filter((r) => r.kind === 'played').length, 0);
   assert.ok(clock.at > pickedAt);
   const view = await viewPot(deps, a, code);
   assert.equal(view.status, 'open');
@@ -269,4 +273,13 @@ test('다시 고르기: 모인 사람만, 다음 날 6시 전까지, 정했던 �
   await saveSeat(deps, passer, 'ip', code, { name: '다' });
   assert.notEqual((await viewPot(deps, a, code)).offer.id, gameId);
   assert.ok(!view.me.dislikeUsed);
+});
+
+test('하루의 경계는 새벽 6시: 자정 넘어 정한 팟은 같은 날 06:00에 열린다', () => {
+  const opens = (kst) => new Date(recapWindow(new Date(`${kst}+09:00`).toISOString()).opensAt).toISOString();
+  const at = (kst) => new Date(`${kst}+09:00`).toISOString();
+  assert.equal(opens('2026-12-28T00:12:00'), at('2026-12-28T06:00:00'));
+  assert.equal(opens('2026-12-28T05:59:00'), at('2026-12-28T06:00:00'));
+  assert.equal(opens('2026-12-28T06:00:00'), at('2026-12-29T06:00:00'));
+  assert.equal(opens('2026-12-28T21:00:00'), at('2026-12-29T06:00:00'));
 });

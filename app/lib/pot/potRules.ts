@@ -29,9 +29,9 @@ export const guestHash = (token: string | undefined | null) =>
 
 export const todayKst = (now: number) => new Date(now + KST).toISOString().slice(0, 10);
 
-// 게임을 정한 날(한국 날짜)의 다음 날 06:00부터 7일
+// 하루의 경계는 한국 시각 06:00 — 00:00~05:59에 정한 팟은 전날 밤이다. 그 밤이 끝나는 06:00부터 7일
 export function recapWindow(pickedAt: string): { opensAt: number; closesAt: number } {
-  const day = Math.floor((Date.parse(pickedAt) + KST) / DAY);
+  const day = Math.floor((Date.parse(pickedAt) + KST - RECAP_OPEN_HOUR * 60 * 60 * 1000) / DAY);
   const opensAt = (day + 1) * DAY + RECAP_OPEN_HOUR * 60 * 60 * 1000 - KST;
   return { opensAt, closesAt: opensAt + RECAP_DAYS * DAY };
 }

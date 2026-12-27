@@ -1,0 +1,37 @@
+name: 우리 팟 "어제 했어?" 보내기
+
+on:
+  schedule:
+    - cron: '0 3 * * *'  # 매일 한국 시간 12:00
+  workflow_dispatch:      # Actions 탭에서 직접 실행
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-ask
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 환경변수 파일 만들기
+        run: printf '%s\n' "$ENV_FILE" > .env.local
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+      # 디스코드 토큰·시험 서버 번호가 없으면 스크립트가 아무것도 안 하고 끝낸다
+      - env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_TEST_GUILD_ID: ${{ secrets.DISCORD_TEST_GUILD_ID }}
+        run: |
+          [ -n "$DISCORD_BOT_TOKEN" ] || unset DISCORD_BOT_TOKEN
+          [ -n "$DISCORD_TEST_GUILD_ID" ] || unset DISCORD_TEST_GUILD_ID
+          node --env-file=.env.local scripts/discord-ask.mjs --apply

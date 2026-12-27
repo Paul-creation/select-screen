@@ -1,7 +1,7 @@
 // 팟 메시지 모양과 봇 문구 (순수 함수)
 import { playersText } from '../players.ts';
 import { getPriceInfo, PRICE_TYPE_LABEL } from '../price.ts';
-import { recapWindow } from '../pot/potRules.ts';
+import { COMMENT_MAX, recapWindow } from '../pot/potRules.ts';
 import type { CatalogGame } from '../pot/potService.ts';
 import { reviewLabel } from '../reviewGrade.ts';
 import { SITE_URL } from '../site.ts';
@@ -21,9 +21,9 @@ export const ERROR_TEXT: Record<string, string> = {
   dislike_used: '"싫어"는 한 번만 쓸 수 있어.',
   passed: '패스한 사람은 게임 못 정해.',
   not_picked: '아직 게임 안 정했어.',
-  too_early: '아직 일러. 내일 아침 6시부터 돼.',
+  too_early: '아직 일러. 아침 6시부터 돼.',
   not_going: '모인 사람만 다시 고를 수 있어.',
-  redo_closed: '다시 고르기는 다음 날 아침 6시 전까지만 돼.',
+  redo_closed: '다시 고르기는 아침 6시 전까지만 돼.',
   server_error: '뭔가 꼬였어. 잠깐 뒤에 다시 해.',
 };
 
@@ -38,6 +38,7 @@ export type MessageState = {
   info: string; // 보여주는 게임의 정보 한 줄 (gameInfo). 없으면 ''
   askTime: boolean;
   now: number;
+  baseUrl: string; // 배너 이미지 주소의 앞부분
 };
 
 export const customId = (action: string, code: string, gameId?: string) => ['pot', action, code, gameId].filter(Boolean).join(':');
@@ -76,6 +77,8 @@ const embed = (game: Game, info: string) => ({
   ...(info ? { description: info } : {}),
   ...(game.image?.startsWith('https://') ? { image: { url: game.image } } : {}),
 });
+// 모인 인원만큼 캐릭터가 켜진 배너 (5명부터는 4번 그림)
+const banner = (baseUrl: string, count: number) => ({ image: { url: `${baseUrl.replace(/\/$/, '')}/discord/seats-${Math.min(count, 4)}.png` } });
 const gameLink = (game: Game) => ({ type: 2, style: 5, label: '게임 보러 가기', url: `${SITE_URL}/games/${encodeURIComponent(game.id)}?from=discord` });
 const memberLine = (m: MemberLine) => `${m.userId ? mention(m.userId) : m.name} · ${m.status === 'later' ? `${m.fromTime}부터` : STATUS_TEXT[m.status]}`;
 
@@ -89,7 +92,7 @@ export function potMessage(s: MessageState) {
     ];
     return {
       content: [`**오늘은 ${game?.name ?? '정한 게임'}!**`, ...s.members.filter((m) => m.status !== 'pass').map(memberLine)].join('\n'),
-      embeds: game ? [embed(game, s.info)] : [],
+      embeds: [banner(s.baseUrl, s.count), ...(game ? [embed(game, s.info)] : [])],
       components: buttons.length ? [row(...buttons)] : [],
       allowed_mentions,
     };
@@ -118,8 +121,37 @@ export function potMessage(s: MessageState) {
   }
   return {
     content: ['**오늘 할 사람?**', ...lines, '', state].join('\n'),
-    embeds: s.offer ? [embed(s.offer, s.info)] : [],
+    embeds: [banner(s.baseUrl, s.count), ...(s.offer ? [embed(s.offer, s.info)] : [])],
     components,
     allowed_mentions,
   };
 }
+
+// ── 다음 날 "어제 했어?" ──
+export const MOOD_TEXT = { great: '최고였어', good: '재밌었어', soso: '그냥 그랬어', bad: '별로였어' } as const;
+
+export const recapButtons = (code: string) => [row(button('했지', 3, customId('did', code)), button('못 했어', 2, customId('didnt', code)))];
+
+export const askMessage = (code: string, game: string) => ({
+  content: `어제 ${game.replace(/[\\*_~|`<>[\]#@]/g, '\\$&')} 했어?`,
+  components: recapButtons(code),
+  allowed_mentions: { parse: [] as string[] },
+});
+
+// 본인에게만 보이는 기분·한마디
+export function moodPrompt(code: string, mood: string | null, comment: string | null) {
+  return {
+    content: ['어땠어?', comment ? `한마디: ${comment.replace(/[\\*_~|`<>[\]#@]/g, '\\$&')}` : ''].filter(Boolean).join('\n'),
+    components: [
+      row(...Object.entries(MOOD_TEXT).map(([key, label]) => button(label, key === mood ? 1 : 2, customId('mood', code, key)))),
+      row(button('한마디 쓰기', 2, customId('memo', code))),
+    ],
+    allowed_mentions: { parse: [] as string[] },
+  };
+}
+
+export const commentModal = (code: string) => ({
+  custom_id: customId('memosave', code),
+  title: '어젯밤 한마디',
+  components: [{ type: 18, label: '한마디', component: { type: 4, custom_id: 'comment', style: 1, max_length: COMMENT_MAX, required: true } }],
+});

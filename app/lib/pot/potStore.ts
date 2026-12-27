@@ -41,6 +41,11 @@ export const potStore: PotStore = {
   async removeMember(memberId) {
     must(await db.from('pot_members').delete().eq('id', memberId));
   },
+  async removeClips(potId, guestHash) {
+    const { error } = await db.from('pot_clips').delete().eq('pot_id', potId).eq('guest_hash', guestHash);
+    // 표를 만들기 전에도 "나가기"는 돼야 한다
+    if (error && error.code !== '42P01' && error.code !== 'PGRST205') throw new Error(`pot db: ${error.message}`);
+  },
   async reactions(potId) {
     return must(await db.from('pot_reactions').select('user_id, guest_hash, game_id, kind').eq('pot_id', potId)) as unknown as Reaction[];
   },

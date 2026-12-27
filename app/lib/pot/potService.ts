@@ -14,7 +14,7 @@ export type Pot = {
   status: 'open' | 'picked'; picked_game_id: string | null; picked_at: string | null; seed: string; created_at: string;
 };
 export type Member = Who & { id: string; pot_id: string; name: string | null; avatar_no: number; status: Status; from_time: string | null };
-export type Reaction = Who & { game_id: string; kind: 'played' | 'dislike' };
+export type Reaction = Who & { game_id: string; kind: 'played' | 'dislike' | 'redo' }; // redo는 "다시 고르기"로 무른 게임
 export type Offer = { n: number; game_id: string; kind: PotKind };
 export type Recap = { member_id: string; played: boolean; mood: Mood | null; comment: string | null };
 export type CatalogGame = PotGame & {
@@ -33,6 +33,7 @@ export type PotStore = {
   addMember(potId: string, who: Who, seat: SeatRow): Promise<'ok' | 'full' | 'exists'>;
   updateMember(memberId: string, seat: SeatRow): Promise<void>;
   removeMember(memberId: string): Promise<void>;
+  removeClips(potId: string, guestHash: string): Promise<void>; // 그 사람이 이 팟에 담은 클립
   reactions(potId: string): Promise<Reaction[]>;
   addReaction(potId: string, row: Reaction): Promise<'ok' | 'duplicate' | 'dislike_used'>;
   offers(potId: string): Promise<Offer[]>;
@@ -142,6 +143,8 @@ export async function leave(deps: PotDeps, me: Identity, code: string) {
   const pot = await load(deps, code);
   const mine = (await deps.store.members(pot.id)).find((m) => sameWho(m, me));
   if (!mine) throw notMember();
+  // 클립을 먼저 지운다 — 자리부터 지웠다가 실패하면 다시 지울 길이 없다
+  if (mine.guest_hash) await deps.store.removeClips(pot.id, mine.guest_hash);
   await deps.store.removeMember(mine.id);
 }
 
@@ -263,7 +266,7 @@ export async function pick(deps: PotDeps, me: Identity, code: string, body: Reco
   }
 }
 
-// 정한 게임을 무르고 다시 고른다. 모인 사람(패스 제외)만, 정한 다음 날 06:00 전까지
+// 정한 게임을 무르고 다시 고른다. 모인 사람(패스 제외)만, 그 밤이 끝나는 06:00 전까지
 export async function repick(deps: PotDeps, me: Identity, code: string, body: Record<string, unknown>) {
   const pot = await load(deps, code);
   const mine = (await deps.store.members(pot.id)).find((m) => sameWho(m, me));
@@ -272,10 +275,10 @@ export async function repick(deps: PotDeps, me: Identity, code: string, body: Re
   if (pot.status !== 'picked' || !pot.picked_at || pot.picked_game_id !== (body.gameId ?? null)) {
     throw new PotError('stale', '추천이 바뀌었어요. 새로고침해 주세요.', 409);
   }
-  if (deps.now() >= recapWindow(pot.picked_at).opensAt) throw new PotError('redo_closed', '다음 날 오전 6시 전까지만 다시 고를 수 있어요.', 409);
+  if (deps.now() >= recapWindow(pot.picked_at).opensAt) throw new PotError('redo_closed', '아침 6시 전까지만 다시 고를 수 있어요.', 409);
   // 방금 정한 게임은 이 팟에서 다시 나오지 않게 한다 — 추천은 반응이 달린 게임을 모두 뺀다.
-  // 반응 종류는 'played'·'dislike'뿐이라 'played'로 남긴다. 먼저 남겨야 다시 연 순간에 그 게임이 나오지 않는다
-  if (pot.picked_game_id) await deps.store.addReaction(pot.id, { ...whoOf(me), game_id: pot.picked_game_id, kind: 'played' });
+  // '해봤어'와 섞이지 않게 'redo'로 남긴다. 먼저 남겨야 다시 연 순간에 그 게임이 나오지 않는다
+  if (pot.picked_game_id) await deps.store.addReaction(pot.id, { ...whoOf(me), game_id: pot.picked_game_id, kind: 'redo' });
   if (!(await deps.store.reopenPot(pot.id))) throw new PotError('stale', '추천이 바뀌었어요. 새로고침해 주세요.', 409);
 }
 
@@ -285,7 +288,7 @@ export async function saveRecap(deps: PotDeps, me: Identity, code: string, body:
   if (!mine) throw notMember();
   if (!pot.picked_at) throw new PotError('not_picked', '아직 게임을 정하지 않았어요.', 409);
   const { opensAt, closesAt } = recapWindow(pot.picked_at);
-  if (deps.now() < opensAt) throw new PotError('too_early', '다음 날 오전 6시부터 남길 수 있어요.', 409);
+  if (deps.now() < opensAt) throw new PotError('too_early', '아침 6시부터 남길 수 있어요.', 409);
   if (deps.now() >= closesAt) throw new PotError('closed', '남길 수 있는 기간이 지났어요.', 409);
 
   const { played, mood = null } = body;
