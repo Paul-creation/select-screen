@@ -85,6 +85,7 @@ function checkCode() {
     : ok('관리자 비밀번호 로그 출력 없음');
 
   checkUserLogin(clientFiles);
+  checkDiscordCode();
 
   const direct = execSync("grep -rl \"fetch('https://api.anthropic.com\" app --include=*.ts --include=*.tsx || true").toString().trim()
     .split('\n').filter((f) => f && !f.endsWith('aiGuard.ts'));
@@ -234,6 +235,19 @@ async function checkPotDb() {
   }
   const rpc = await anon.rpc('pot_rate_hit', { p_ip_hash: 'x', p_kind: 'create', p_limit: 0 });
   rpc.error?.code === '42501' ? ok('브라우저 키(anon)로 pot_rate_hit 실행 차단됨') : bad('브라우저 키(anon)로 pot_rate_hit를 실행할 수 있음');
+}
+
+// 디스코드 봇: 서명 확인이 본문 해석보다 앞, 비밀 값은 NEXT_PUBLIC_이 아님, 사용자 번호·토큰을 로그에 안 남김
+function checkDiscordCode() {
+  const route = read('app/api/discord/interactions/route.ts');
+  if (!route) return;
+  const verified = route.indexOf('!verifyDiscordRequest(');
+  verified > 0 && verified < route.indexOf('JSON.parse(') && verified < route.indexOf('route(\n')
+    ? ok('디스코드: 서명 확인이 본문 해석·처리보다 앞') : bad('디스코드 라우트의 서명 확인이 없거나 순서가 틀림');
+  execSync("grep -rhE 'NEXT_PUBLIC_[A-Z_]*DISCORD' app scripts/discord-register.mjs || true").toString().trim()
+    ? bad('디스코드 값이 NEXT_PUBLIC_ 이름으로 쓰임') : ok('디스코드 환경변수가 NEXT_PUBLIC_이 아님');
+  const logs = execSync("grep -rhE 'console\\.' app/lib/discord app/api/discord --include=*.ts || true").toString().split('\n').filter((l) => /interaction|userId|token|\bi\./.test(l));
+  logs.length ? bad('디스코드 코드가 요청 내용·번호·토큰을 로그에 남길 수 있음') : ok('디스코드 코드가 사용자 번호·토큰을 로그에 남기지 않음');
 }
 
 // 보유 게임·nonce 표: 브라우저 키로 읽기·쓰기·교체 함수 실행 모두 차단
