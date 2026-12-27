@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-12-27 (main 18eff00)
+기준: 2026-12-27 (main 33f1a3b)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 12/27: docs/privacy-pot — 개인정보처리방침 위쪽에 "개정 예정" 안내(우리 팟·스팀 하이라이트, 2027-01-04 시행), 푸터 링크 옆 "개정 예정". 현재 본문은 그대로, 날짜는 app/lib/privacyNotice.ts. build·test 791개 통과, 머지됨
 - 12/27: feat/steam-grade — /find 카드와 "알아서 골라줘" 결과의 평가 표기를 "매우 긍정적 93%" 하나로(등급 색, 14px, ReviewRating sm + reviewGrade.reviewLabel). 등급이나 %가 없으면 "Steam 평가 없음", 출시 예정은 자리 없음, 호버 기기에서만 리뷰 수 말풍선, /api/pick 카드에 review_summary·percent·total(예전 캐시 결과는 줄 숨김). build·test 791개 통과, 머지됨
 - 12/27: feat/pot-exclude — 우리 팟 이름 제외 목록(EXCLUDED_APPIDS)에 Potato Please(켜두는 앱)와 본편이 혼자이고 협동이 없는 ACE COMBAT 7·XCOM: Enemy Unknown·Catherine Classic·ZERO Sievert·DOOM Eternal·팀파이트 매니저 추가. ZERO Sievert는 DB has_online_coop=true로 저장돼 있음(확인 필요). 협동이 곁다리인 나머지(ELDEN RING 등)는 그대로. build·test 786개 통과
 - 12/27: feat/pot-pick — "우리 팟" 추천 로직만 추가(app/lib/pot/potPick.ts 순수 함수, 아직 어느 화면·API에서도 안 씀). 아무도 안 가진 게임 중 new(12개월 이내·리뷰 500~5,000·긍정 90%+, 5명 이상 85%+)와 famous(리뷰 5,000 초과·85%+)를 번갈아, 2명 이상은 온라인 협동이나 PvP 필수, 진입장벽 '높음'·메인 제외·gogh·Bongo Cat 제외, 인원 상한은 peopleFit MAX_CAP과 같음, 최대 인원이 n에 가까울수록 앞에. build·test 786개 통과
@@ -207,6 +208,7 @@
 - 메인 순서: 이벤트 배너(900px 미만에서는 한 줄 띠) → h1 → 설명 → 검색 → 인원 → 내 PC 바 → 인원별 추천 → 빠른 칩 3개 → 찜 추천 → 지금 뜨는 게임 → 이번주의 게임(h2 제목 + 이번 주 할인 마감 링크) → 스트리머 → 인기 게시물(기준 이상일 때만)
 
 ## 진행 중
+- 개인정보처리방침 개정 시행(2027-01-04): 본문에 안내 내용을 옮기고 UpcomingChanges.tsx·privacyNotice.ts·푸터 표시 삭제. 우리 팟·하이라이트는 공지대로 구현해야 함(기록 가져오기 각자 동의, 플레이 시간 계산값은 계산 후 삭제·늦어도 10일, 나가기·[내 정보 삭제] 때 하이라이트 기록 바로 삭제, 이용 통계 1년 삭제)
 - 우리 팟: 추천 로직만 main 반영, 화면·API·DB는 아직 없음. 붙일 때 games에서 home_excluded·merged_into·entry_barrier·has_online_coop·has_pvp까지 읽어 넘기고, 보유 목록을 모르는 사람은 null로(ownedUnknownCount가 0일 때만 "처음 하는 게임" 문구)
 - 머지 후 확인 대기(사용자): fix/og-logo — 카카오 공유 디버거에서 초기화 후 카톡 미리보기에 새 이미지가 뜨는지
 - 머지 후 확인 대기(사용자): feat/find-stats — 프로덕션에서 운영자 로그인이 안 된 브라우저로 /find 검색·카드 클릭 뒤 /admin '검색 통계'에 숫자가 쌓이는지
