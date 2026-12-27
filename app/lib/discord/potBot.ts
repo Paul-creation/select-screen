@@ -2,9 +2,9 @@
 // 디스코드 사용자 번호는 저장하지도 기록하지도 않는다 — DB에는 HMAC한 손님 해시만 들어간다
 import { createHmac } from 'crypto';
 import { NAME_MAX } from '../pot/potRules.ts';
-import { createPot, leave, pick, PotError, react, saveSeat, viewPot, type Identity, type PotDeps } from '../pot/potService.ts';
+import { createPot, leave, pick, PotError, react, repick, saveSeat, viewPot, type Identity, type PotDeps } from '../pot/potService.ts';
 import { clipReport } from './clip.ts';
-import { ERROR_TEXT, mention, mentionedIds, parseCustomId, potMessage } from './potMessage.ts';
+import { ERROR_TEXT, gameInfo, mention, mentionedIds, parseCustomId, potMessage } from './potMessage.ts';
 
 export const COMMAND_POT = '팟';
 export const COMMAND_CLIP = '우리 팟에 담기';
@@ -92,7 +92,12 @@ async function render(ctx: BotContext, me: Identity, code: string, knownIds: str
   const idByHash = new Map(knownIds.map((id) => [discordGuestHash(id, ctx.secret), id]));
   const idByMember = new Map(rows.map((m) => [m.id, idByHash.get(m.guest_hash ?? '') ?? null]));
   const members = view.members.map((m) => ({ userId: idByMember.get(m.id) ?? null, name: m.name ?? '플레이어', status: m.status, fromTime: m.fromTime }));
-  const message = potMessage({ code, members, count: view.count, offer: view.offer, picked: view.picked, askTime, now: ctx.deps.now() });
+  const gameId = view.offer?.id ?? view.picked?.game?.id;
+  const [game] = gameId ? await ctx.deps.games([gameId]) : [];
+  // 정한 뒤에는 offer가 없어서 신작 여부를 저장된 추천에서 찾는다
+  const kind = view.offer?.kind ?? (pot && game ? (await ctx.deps.store.offers(pot.id)).find((o) => o.game_id === game.id)?.kind : null);
+  const info = game ? gameInfo(game, kind) : '';
+  const message = potMessage({ code, members, count: view.count, offer: view.offer, picked: view.picked, info, askTime, now: ctx.deps.now() });
   return { view, members, message };
 }
 
@@ -126,10 +131,11 @@ async function press(ctx: BotContext, i: Interaction, { action, code, gameId }: 
       else if (action === 'leave') await leave(ctx.deps, me, code);
       else if (action === 'played' || action === 'dislike') await react(ctx.deps, me, code, { kind: action, gameId });
       else if (action === 'start') await pick(ctx.deps, me, code, { gameId });
+      else if (action === 'redo') await repick(ctx.deps, me, code, { gameId });
       else throw new PotError('bad_input', '');
     } catch (e) {
       // 화면이 낡아서 난 오류면 메시지도 새로 그린다
-      if (e instanceof PotError && (e.code === 'stale' || e.code === 'picked')) {
+      if (e instanceof PotError && (e.code === 'stale' || e.code === 'picked' || e.code === 'redo_closed')) {
         await ctx.api.editOriginal(i, (await render(ctx, me, code, knownIds, false)).message);
       }
       throw e;

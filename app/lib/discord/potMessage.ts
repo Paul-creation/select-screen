@@ -1,4 +1,11 @@
 // 팟 메시지 모양과 봇 문구 (순수 함수)
+import { playersText } from '../players.ts';
+import { getPriceInfo, PRICE_TYPE_LABEL } from '../price.ts';
+import { recapWindow } from '../pot/potRules.ts';
+import type { CatalogGame } from '../pot/potService.ts';
+import { reviewLabel } from '../reviewGrade.ts';
+import { SITE_URL } from '../site.ts';
+
 export const STATUS_TEXT = { now: '지금 됨', pass: '패스' } as const;
 
 export const ERROR_TEXT: Record<string, string> = {
@@ -15,6 +22,8 @@ export const ERROR_TEXT: Record<string, string> = {
   passed: '패스한 사람은 게임 못 정해.',
   not_picked: '아직 게임 안 정했어.',
   too_early: '아직 일러. 내일 아침 6시부터 돼.',
+  not_going: '모인 사람만 다시 고를 수 있어.',
+  redo_closed: '다시 고르기는 다음 날 아침 6시 전까지만 돼.',
   server_error: '뭔가 꼬였어. 잠깐 뒤에 다시 해.',
 };
 
@@ -25,7 +34,8 @@ export type MessageState = {
   members: MemberLine[];
   count: number;
   offer: Game | null;
-  picked: { game: Game | null } | null;
+  picked: { game: Game | null; at: string | null } | null;
+  info: string; // 보여주는 게임의 정보 한 줄 (gameInfo). 없으면 ''
   askTime: boolean;
   now: number;
 };
@@ -52,15 +62,39 @@ export function timeOptions(now: number) {
   });
 }
 
-const embed = (game: Game) => ({ title: game.name.slice(0, 256), ...(game.image?.startsWith('https://') ? { image: { url: game.image } } : {}) });
+// "신작 · 매우 긍정적 93% · 1-4인 · ₩22,000 (-30%)" — 등급·인원·가격은 사이트 게임 카드와 같은 함수. 값이 없는 칸은 뺀다
+export function gameInfo(g: CatalogGame, kind: string | null | undefined): string {
+  const review = reviewLabel({ review_summary: g.review_summary, review_percent: g.review_positive_percent || null, review_total: g.review_total, release_status: g.release_status });
+  const price = getPriceInfo(g);
+  const priceText = g.is_free ? '무료'
+    : PRICE_TYPE_LABEL[g.price_type ?? ''] ?? (price && `${price.formattedFinal}${price.discount > 0 ? ` (-${price.discount}%)` : ''}`);
+  return [kind === 'new' ? '신작' : '', review?.color ? review.text : '', playersText(g), priceText].filter(Boolean).join(' · ');
+}
+
+const embed = (game: Game, info: string) => ({
+  title: game.name.slice(0, 256),
+  ...(info ? { description: info } : {}),
+  ...(game.image?.startsWith('https://') ? { image: { url: game.image } } : {}),
+});
+const gameLink = (game: Game) => ({ type: 2, style: 5, label: '게임 보러 가기', url: `${SITE_URL}/games/${encodeURIComponent(game.id)}?from=discord` });
+const memberLine = (m: MemberLine) => `${m.userId ? mention(m.userId) : m.name} · ${m.status === 'later' ? `${m.fromTime}부터` : STATUS_TEXT[m.status]}`;
 
 export function potMessage(s: MessageState) {
   const allowed_mentions = { parse: [] as string[] };
   if (s.picked) {
-    const game = s.picked.game;
-    return { content: `**오늘은 ${game?.name ?? '정한 게임'}!**`, embeds: game ? [embed(game)] : [], components: [], allowed_mentions };
+    const { game, at } = s.picked;
+    const buttons = [
+      ...(game ? [gameLink(game)] : []),
+      ...(at && s.now < recapWindow(at).opensAt ? [button('다시 고르기', 2, customId('redo', s.code, game?.id))] : []),
+    ];
+    return {
+      content: [`**오늘은 ${game?.name ?? '정한 게임'}!**`, ...s.members.filter((m) => m.status !== 'pass').map(memberLine)].join('\n'),
+      embeds: game ? [embed(game, s.info)] : [],
+      components: buttons.length ? [row(...buttons)] : [],
+      allowed_mentions,
+    };
   }
-  const lines = s.members.map((m) => `${m.userId ? mention(m.userId) : m.name} · ${m.status === 'later' ? `${m.fromTime}부터` : STATUS_TEXT[m.status]}`);
+  const lines = s.members.map(memberLine);
   const state = s.count === 0 ? '아직 아무도 없어. 되면 눌러.'
     : s.count === 1 ? '아직 한 명이야. 한 명 더 오면 게임 골라줄게.'
     : s.offer ? `${s.count}명이면 이거 어때?`
@@ -76,6 +110,7 @@ export function potMessage(s: MessageState) {
       button('이걸로 시작', 3, customId('start', s.code, s.offer.id)),
       button('해봤어', 2, customId('played', s.code, s.offer.id)),
       button('싫어', 4, customId('dislike', s.code, s.offer.id)),
+      gameLink(s.offer),
     ));
   }
   if (s.askTime) {
@@ -83,7 +118,7 @@ export function potMessage(s: MessageState) {
   }
   return {
     content: ['**오늘 할 사람?**', ...lines, '', state].join('\n'),
-    embeds: s.offer ? [embed(s.offer)] : [],
+    embeds: s.offer ? [embed(s.offer, s.info)] : [],
     components,
     allowed_mentions,
   };

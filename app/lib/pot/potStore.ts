@@ -66,6 +66,11 @@ export const potStore: PotStore = {
       .eq('id', potId).eq('status', 'open').select('id'));
     return (rows?.length ?? 0) > 0;
   },
+  async reopenPot(potId) {
+    const rows = must(await db.from('pots').update({ status: 'open', picked_game_id: null, picked_at: null })
+      .eq('id', potId).eq('status', 'picked').select('id'));
+    return (rows?.length ?? 0) > 0;
+  },
   async recaps(potId) {
     return must(await db.from('pot_recaps').select('member_id, played, mood, comment').eq('pot_id', potId)) as unknown as Recap[];
   },
@@ -81,6 +86,9 @@ export const potStore: PotStore = {
     return must(await db.rpc('pot_rate_hit', { p_ip_hash: ipHash, p_kind: kind, p_limit: limit })) === true;
   },
 };
+
+// 게임 하나를 보여줄 때만 읽는 칸 (평가 등급·가격). 추천 후보 전체에는 싣지 않는다
+const GAME_DETAIL = `${GAME}, review_summary, is_free, price_type, price_history(price, discount_percent, checked_at, original_price, sale_ends_at)`;
 
 // 추천 후보 — 1,900개 안팎이라 서버 메모리에 5분 둔다
 const CACHE_MS = 5 * 60 * 1000;
@@ -99,5 +107,5 @@ export async function potCatalog(): Promise<CatalogGame[]> {
 
 export async function potGames(ids: string[]): Promise<CatalogGame[]> {
   if (!ids.length) return [];
-  return must(await selectGames(GAME, undefined, db).in('id', ids)) as unknown as CatalogGame[];
+  return must(await selectGames(GAME_DETAIL, undefined, db).in('id', ids)) as unknown as CatalogGame[];
 }

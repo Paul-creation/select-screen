@@ -17,7 +17,12 @@ export type Member = Who & { id: string; pot_id: string; name: string | null; av
 export type Reaction = Who & { game_id: string; kind: 'played' | 'dislike' };
 export type Offer = { n: number; game_id: string; kind: PotKind };
 export type Recap = { member_id: string; played: boolean; mood: Mood | null; comment: string | null };
-export type CatalogGame = PotGame & { name: string; display_name?: string | null; card_image_url?: string | null; cover_image_url?: string | null };
+export type CatalogGame = PotGame & {
+  name: string; display_name?: string | null; card_image_url?: string | null; cover_image_url?: string | null;
+  // 아래는 games()만 채운다 (게임 정보 한 줄용). 추천 후보(catalog)에는 없다
+  review_summary?: string | null; is_free?: boolean | null; price_type?: string | null;
+  price_history?: { price: number; discount_percent: number | null; checked_at: string; original_price: number | null; sale_ends_at: string | null }[] | null;
+};
 export type SeatRow = { name: string | null; avatar_no: number; status: Status; from_time: string | null };
 
 export type PotStore = {
@@ -34,6 +39,7 @@ export type PotStore = {
   // prev가 null이면 빈 칸에만 넣고, 아니면 그 게임일 때만 바꾼다 (동시 요청은 먼저 온 쪽이 이긴다)
   putOffer(potId: string, offer: Offer, prev: string | null): Promise<void>;
   pickGame(potId: string, gameId: string, at: string): Promise<boolean>; // status가 open일 때만
+  reopenPot(potId: string): Promise<boolean>; // status가 picked일 때만
   recaps(potId: string): Promise<Recap[]>;
   putRecap(potId: string, recap: Recap): Promise<void>;
   claimGuest(userId: string, guestHash: string): Promise<boolean>;
@@ -255,6 +261,22 @@ export async function pick(deps: PotDeps, me: Identity, code: string, body: Reco
   if (!(await deps.store.pickGame(pot.id, gameId, new Date(deps.now()).toISOString()))) {
     throw new PotError('picked', '이미 게임을 정했어요.', 409);
   }
+}
+
+// 정한 게임을 무르고 다시 고른다. 모인 사람(패스 제외)만, 정한 다음 날 06:00 전까지
+export async function repick(deps: PotDeps, me: Identity, code: string, body: Record<string, unknown>) {
+  const pot = await load(deps, code);
+  const mine = (await deps.store.members(pot.id)).find((m) => sameWho(m, me));
+  if (!mine || mine.status === 'pass') throw new PotError('not_going', '모인 사람만 다시 고를 수 있어요.', 403);
+  // 이미 다시 고르는 중이거나, 예전에 정한 게임의 버튼
+  if (pot.status !== 'picked' || !pot.picked_at || pot.picked_game_id !== (body.gameId ?? null)) {
+    throw new PotError('stale', '추천이 바뀌었어요. 새로고침해 주세요.', 409);
+  }
+  if (deps.now() >= recapWindow(pot.picked_at).opensAt) throw new PotError('redo_closed', '다음 날 오전 6시 전까지만 다시 고를 수 있어요.', 409);
+  // 방금 정한 게임은 이 팟에서 다시 나오지 않게 한다 — 추천은 반응이 달린 게임을 모두 뺀다.
+  // 반응 종류는 'played'·'dislike'뿐이라 'played'로 남긴다. 먼저 남겨야 다시 연 순간에 그 게임이 나오지 않는다
+  if (pot.picked_game_id) await deps.store.addReaction(pot.id, { ...whoOf(me), game_id: pot.picked_game_id, kind: 'played' });
+  if (!(await deps.store.reopenPot(pot.id))) throw new PotError('stale', '추천이 바뀌었어요. 새로고침해 주세요.', 409);
 }
 
 export async function saveRecap(deps: PotDeps, me: Identity, code: string, body: Record<string, unknown>) {

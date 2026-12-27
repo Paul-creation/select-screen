@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { guestHash, newCode, newGuestToken, recapWindow } from './potRules.ts';
-import { createPot, deletePot, leave, pick, react, saveRecap, saveSeat, viewPot } from './potService.ts';
+import { createPot, deletePot, leave, pick, react, repick, saveRecap, saveSeat, viewPot } from './potService.ts';
 import { isGuestOnly, isPurgeTarget } from '../../../scripts/lib/guest-pots.mjs';
 
 const same = (a, b) => a.user_id === b.user_id && a.guest_hash === b.guest_hash;
@@ -47,6 +47,11 @@ function memoryStore() {
     async pickGame(potId, gameId, at) {
       const p = db.pots.find((x) => x.id === potId && x.status === 'open');
       if (p) Object.assign(p, { status: 'picked', picked_game_id: gameId, picked_at: at });
+      return !!p;
+    },
+    async reopenPot(potId) {
+      const p = db.pots.find((x) => x.id === potId && x.status === 'picked');
+      if (p) Object.assign(p, { status: 'open', picked_game_id: null, picked_at: null });
       return !!p;
     },
     async recaps(potId) { return of(db.recaps, potId); },
@@ -233,4 +238,35 @@ test('지울 팟: 로그인한 사람이 아무도 없고 마지막 활동이 1�
   assert.ok(isPurgeTarget({ ...guests, last_active_at: '2025-12-31T23:59:59+00:00' }, cutoff));
   assert.ok(!isPurgeTarget({ ...guests, last_active_at: '2026-01-01T00:00:01+00:00' }, cutoff));
   assert.ok(!isPurgeTarget({ creator_user_id: 'u', pot_members: [], last_active_at: '2000-01-01T00:00:00Z' }, cutoff));
+});
+
+test('다시 고르기: 모인 사람만, 다음 날 6시 전까지, 정했던 게임은 다시 안 나온다', async () => {
+  const { deps, store, clock } = setup();
+  const [a, b, passer, outsider] = [guest(), guest(), guest(), guest()];
+  const code = await createPot(deps, a, 'ip', { name: '가' });
+  await saveSeat(deps, b, 'ip', code, { name: '나' });
+  await saveSeat(deps, passer, 'ip', code, { name: '다', status: 'pass' });
+  const gameId = (await viewPot(deps, a, code)).offer.id;
+  await assert.rejects(repick(deps, a, code, { gameId }), { code: 'stale' });
+  await pick(deps, a, code, { gameId });
+
+  await assert.rejects(repick(deps, passer, code, { gameId }), { code: 'not_going' });
+  await assert.rejects(repick(deps, outsider, code, { gameId }), { code: 'not_going' });
+  await assert.rejects(repick(deps, a, code, { gameId: 'other' }), { code: 'stale' });
+  const pickedAt = clock.at;
+  clock.at = Date.parse('2026-12-27T21:00:00Z'); // 한국 28일 06시
+  await assert.rejects(repick(deps, a, code, { gameId }), { code: 'redo_closed' });
+  assert.equal(store.db.reactions.length, 0);
+
+  clock.at -= 1;
+  await repick(deps, b, code, { gameId });
+  assert.ok(clock.at > pickedAt);
+  const view = await viewPot(deps, a, code);
+  assert.equal(view.status, 'open');
+  assert.equal(view.picked, null);
+  assert.notEqual(view.offer.id, gameId);
+  // 인원이 바뀌어도 안 나온다
+  await saveSeat(deps, passer, 'ip', code, { name: '다' });
+  assert.notEqual((await viewPot(deps, a, code)).offer.id, gameId);
+  assert.ok(!view.me.dislikeUsed);
 });

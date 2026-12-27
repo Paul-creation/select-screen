@@ -5,7 +5,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { verifyDiscordRequest } from './verify.ts';
 import { COMMAND_CLIP, COMMAND_POT, discordGuestHash, playerName, route } from './potBot.ts';
-import { ERROR_TEXT } from './potMessage.ts';
+import { ERROR_TEXT, gameInfo } from './potMessage.ts';
 
 const same = (a, b) => a.user_id === b.user_id && a.guest_hash === b.guest_hash;
 function memoryStore() {
@@ -46,6 +46,11 @@ function memoryStore() {
     async pickGame(potId, gameId, at) {
       const p = db.pots.find((x) => x.id === potId && x.status === 'open');
       if (p) Object.assign(p, { status: 'picked', picked_game_id: gameId, picked_at: at });
+      return !!p;
+    },
+    async reopenPot(potId) {
+      const p = db.pots.find((x) => x.id === potId && x.status === 'picked');
+      if (p) Object.assign(p, { status: 'open', picked_game_id: null, picked_at: null });
       return !!p;
     },
     async recaps() { return []; },
@@ -101,7 +106,8 @@ function setup() {
     assert.ok(item, `"${label}" 버튼이 없음`);
     return run(base(user, { type: 3, data: { custom_id: item.custom_id, values }, message }));
   };
-  return { ctx, store, sent, run, base, command, press, last: () => message };
+  const labels = () => message.components.flatMap((r) => r.components).map((c) => c.label);
+  return { ctx, deps, store, sent, run, base, command, press, labels, last: () => message };
 }
 
 test('서명: 맞으면 통과, 본문·시각이 다르거나 5분이 넘으면 거절', () => {
@@ -180,15 +186,17 @@ test('해봤어·싫어는 게임을 바꾸고, 오류는 본인에게만', asyn
   assert.equal(sent.followups[1].content, ERROR_TEXT.not_member);
 });
 
-test('이걸로 시작: 버튼을 없애고 모인 사람만 한 번 부른다', async () => {
-  const { command, press, sent, last } = setup();
+test('이걸로 시작: 모인 사람 목록을 남기고 그 사람들만 한 번 부른다', async () => {
+  const { command, press, sent, labels, last } = setup();
   await command(A);
   await press(B, '나도 됨');
   await press('333333333333333333', '패스');
   const title = last().embeds[0].title;
+  await press(B, '나중에 됨');
+  await press(B, '몇 시부터 돼?', ['22:00']);
   await press(A, '이걸로 시작');
-  assert.equal(last().content, `**오늘은 ${title}!**`);
-  assert.deepEqual(last().components, []);
+  assert.equal(last().content, `**오늘은 ${title}!**\n<@${A}> · 지금 됨\n<@${B}> · 22:00부터`);
+  assert.deepEqual(labels(), ['게임 보러 가기', '다시 고르기']);
   assert.deepEqual(last().allowed_mentions, { parse: [] });
   assert.equal(sent.followups.length, 1);
   assert.deepEqual(sent.followups[0].allowed_mentions, { parse: [], users: [A, B] });
@@ -256,4 +264,57 @@ test('오류 코드마다 문구가 있고, 등록 스크립트의 명령 이름
   for (const code of codes) assert.ok(ERROR_TEXT[code], code);
   const script = readFileSync(new URL('../../../scripts/discord-register.mjs', import.meta.url), 'utf8');
   for (const name of [COMMAND_POT, COMMAND_CLIP]) assert.ok(script.includes(`name: '${name}'`));
+});
+
+test('게임 정보 한 줄: 카드와 같은 값, 없는 칸은 뺀다', () => {
+  const history = [{ price: 15400, discount_percent: 30, checked_at: '2026-12-27', original_price: 22000, sale_ends_at: null }];
+  const full = { min_players: 1, max_players: 4, review_summary: '매우 긍정적', review_positive_percent: 93, price_history: history };
+  assert.equal(gameInfo(full, 'new'), '신작 · 매우 긍정적 93% · 1-4인 · ₩15,400 (-30%)');
+  assert.equal(gameInfo({ ...full, price_history: [{ ...history[0], discount_percent: 0 }] }, 'famous'), '매우 긍정적 93% · 1-4인 · ₩15,400');
+  assert.equal(gameInfo({ ...full, is_free: true, review_summary: null }, null), '1-4인 · 무료');
+  assert.equal(gameInfo({ ...full, price_type: 'subscription', min_players: null }, null), '매우 긍정적 93% · 월 구독');
+  assert.equal(gameInfo({}, null), '');
+});
+
+test('게임 이름 아래 정보와 링크 — 추천 중에도, 정한 뒤에도', async () => {
+  const { command, press, labels, last } = setup();
+  await command(A);
+  await press(B, '나도 됨');
+  const link = () => last().components.flatMap((r) => r.components).find((c) => c.style === 5);
+  const offered = { description: last().embeds[0].description, url: link().url };
+  assert.match(offered.description, /1-4인/);
+  assert.match(offered.url, /^https:\/\/select-screen\.com\/games\/g\d\?from=discord$/);
+  assert.ok(labels().includes('이걸로 시작'));
+  await press(A, '이걸로 시작');
+  assert.equal(last().embeds[0].description, offered.description);
+  assert.equal(link().url, offered.url);
+});
+
+test('다시 고르기: 참가자만, 다른 게임이 나오고, 또 정하면 다시 부른다', async () => {
+  const { deps, command, press, sent, labels, last } = setup();
+  const C = '333333333333333333';
+  await command(A);
+  await press(B, '나도 됨');
+  await press(C, '패스');
+  const first = last().embeds[0].title;
+  await press(A, '이걸로 시작');
+  const picked = last();
+  await press(C, '다시 고르기');
+  assert.equal(sent.followups.at(-1).content, ERROR_TEXT.not_going);
+  assert.equal(sent.followups.at(-1).flags, 64);
+  assert.equal(last(), picked);
+
+  await press(B, '다시 고르기');
+  assert.notEqual(last().embeds[0].title, first);
+  assert.ok(last().content.includes(`<@${A}> · 지금 됨`) && last().content.includes(`<@${B}> · 지금 됨`));
+  assert.ok(labels().includes('이걸로 시작'));
+  const second = last().embeds[0].title;
+  await press(B, '이걸로 시작');
+  assert.equal(sent.followups.at(-1).content, `<@${A}> <@${B}> 오늘은 ${second}! 모여`);
+
+  // 6시가 지나 누르면 버튼이 사라진다
+  deps.now = () => Date.parse('2026-12-27T21:00:00Z');
+  await press(A, '다시 고르기');
+  assert.equal(sent.followups.at(-1).content, ERROR_TEXT.redo_closed);
+  assert.deepEqual(labels(), ['게임 보러 가기']);
 });
