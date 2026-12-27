@@ -18,6 +18,13 @@ const PLAYERS_EN = new RegExp(`\\b${NUM}[- ]players?\\b`, 'gi');
 const VERSUS = /\b(\d{1,2})\s?v\s?(\d{1,2})\b/gi;
 const FRIENDS_EN = new RegExp(`\\b(?:up to|with|invite) ${NUM} (?:other )?(?:friends|people)\\b`, 'gi'); // "친구 N명"은 본인 포함 여부가 애매해 숫자로 못 씀
 const TWO_EN = /\b(?:you and (?:a|one) (?:friend|buddy|partner)|co-?op(?:erative)? for (?:two|2)(?! (?:to|-))|(?:two|2)[- ]player co-?op)\b/gi; // 2인이 확실한 표현
+// 인원 고정 표현: "exactly three", "two-player only", "only for 2 players", "3-player co-op"(3명 이하만), "… no more, no less"
+// "exactly 3 minutes" 같은 말은 안 잡게, 뒤에 사람을 뜻하는 말이나 문장 끝이 와야 함
+const EXACT_EN = new RegExp(`\\bexactly ${NUM}(?:[- ](?:players?|people|friends)\\b|(?=\\s*(?:[.!,;:)]|$|to play)))`, 'gi');
+const ONLY_EN = new RegExp(`\\b${NUM}[- ]players?[- ]only\\b|\\b(?:only for|strictly(?: for)?) ${NUM}[- ](?:players?|people|friends)\\b`, 'gi');
+const COOP_N_EN = new RegExp(`\\b(2|3|two|three)[- ]player (?:online |local )?co-?op(?:erative)?\\b`, 'gi'); // 4명 이상은 "최대"인 경우가 많아 고정으로 안 봄
+const NO_MORE_LESS = /\bno more(?:,| and| or)*\s*no (?:less|fewer)\b|\bno (?:less|fewer)(?:,| and| or)*\s*no more\b/i;
+const EXACT_PEOPLE_EN = new RegExp(`\\b${NUM}[- ](?:players|people|friends)\\b`, 'gi');
 const RANGE_KO = /(\d{1,3})\s*[~\-–]\s*(\d{1,3})\s*(?:인|명)/g;
 const MAX_KO = /최대\s*(\d{1,3})\s*(?:인|명)/g;
 const N_KO = /(\d{1,3})\s*(?:인|명)\s*(?:협동|코옵|멀티|대전|까지|플레이)/g;
@@ -53,20 +60,25 @@ function kindOf(sentence) {
 function numbersIn(sentence) {
   const out = [];
   const taken = []; // 이미 쓴 글자 구간 (범위 표기 안의 숫자를 또 세지 않도록)
-  const add = (m, min, max, flag) => {
+  const add = (m, min, max, flag, how = 'plain') => {
     const [s, e] = [m.index, m.index + m[0].length];
     if (taken.some(([a, b]) => s < b && e > a)) return;
     taken.push([s, e]);
-    if (max >= 2) out.push({ min: min >= 1 && min < max ? min : null, max, flag });
+    if (max >= 2) out.push({ min: min >= 1 && min < max ? min : null, max, flag, how });
   };
-  for (const m of sentence.matchAll(RANGE_EN)) add(m, toNum(m[1]), toNum(m[2]));
-  for (const m of sentence.matchAll(RANGE_KO)) add(m, Number(m[1]), Number(m[2]));
-  for (const m of sentence.matchAll(UPTO_EN)) add(m, null, toNum(m[1]));
-  for (const m of sentence.matchAll(MAX_KO)) add(m, null, Number(m[1]));
+  const fixedSentence = NO_MORE_LESS.test(sentence);
+  if (fixedSentence) for (const m of sentence.matchAll(EXACT_PEOPLE_EN)) add(m, null, toNum(m[1]), undefined, 'fixed');
+  for (const m of sentence.matchAll(RANGE_EN)) add(m, toNum(m[1]), toNum(m[2]), undefined, 'range');
+  for (const m of sentence.matchAll(RANGE_KO)) add(m, Number(m[1]), Number(m[2]), undefined, 'range');
+  for (const m of sentence.matchAll(UPTO_EN)) add(m, null, toNum(m[1]), undefined, 'upto');
+  for (const m of sentence.matchAll(MAX_KO)) add(m, null, Number(m[1]), undefined, 'upto');
+  for (const m of sentence.matchAll(EXACT_EN)) add(m, null, toNum(m[1]), undefined, 'fixed');
+  for (const m of sentence.matchAll(ONLY_EN)) add(m, null, toNum(m[1] ?? m[2]), undefined, 'fixed');
+  for (const m of sentence.matchAll(COOP_N_EN)) add(m, null, toNum(m[1]), undefined, 'fixed');
   for (const m of sentence.matchAll(VERSUS)) add(m, null, Number(m[1]) + Number(m[2]), 'versus'); // 팀 대전 표기는 친구끼리 내전 인원인지 모름
   for (const m of sentence.matchAll(FRIENDS_EN)) add(m, null, toNum(m[1]), 'friends');
   for (const m of sentence.matchAll(TWO_EN)) add(m, null, 2);
-  for (const m of sentence.matchAll(PLAYERS_EN)) add(m, null, toNum(m[1]));
+  for (const m of sentence.matchAll(PLAYERS_EN)) add(m, null, toNum(m[1]), undefined, fixedSentence ? 'fixed' : 'plain');
   for (const m of sentence.matchAll(N_KO)) add(m, null, Number(m[1]));
   return out;
 }
@@ -105,7 +117,11 @@ export function extractPlayers(texts) {
   if (solid.every((f) => MODE_ONLY.test(f.sentence)) && texts.some((t) => toSentences(t).some((x) => !numbered.has(x) && MULTI_ELSE.test(x)))) return pending('mode-only', values);
   if (values.length === 1) {
     const mins = solid.map((f) => f.min).filter((m) => m != null);
-    return { status: 'fill', max: values[0], min: mins.length ? Math.min(...mins) : null, reason: 'single', evidence };
+    // fixed: 딱 그 인원 · strong: 범위·"up to"·고정 표현처럼 상한이 분명함 (대조 스크립트가 씀)
+    const fixed = solid.some((f) => f.how === 'fixed') && !mins.length;
+    const strong = solid.some((f) => f.how !== 'plain' && f.kind !== 'server'); // 서버를 말하는 문장의 인원은 친구끼리 인원이 아닐 수 있음
+    const proof = (solid.find((f) => f.how === 'fixed') ?? solid.find((f) => f.how !== 'plain') ?? solid[0]).sentence;
+    return { status: 'fill', max: values[0], min: mins.length ? Math.min(...mins) : null, reason: 'single', fixed, strong, proof, evidence };
   }
   // 숫자가 여럿이면 협동·대전 라벨이 갈려도 큰 값으로 채우지 않고 대기 (보수적)
   return pending('multi', values);

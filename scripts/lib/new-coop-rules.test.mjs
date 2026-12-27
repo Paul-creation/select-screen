@@ -10,11 +10,24 @@ const item = (o = {}) => normalizeItem({ appid: 1, id: 1, name: 'G', success: 1,
 test('협동·온라인 협동 id만 이름으로 바꿈 (멀티·PvP는 제외)', () => {
   assert.deepEqual(coopCategories({ categories: { supported_player_categoryids: [2, 1, 38, 49, 36, 9] } }), ['Online Co-op', 'Co-op']);
 });
-test('출시작: 14일 안이면 후보, 넘으면 탈락, 기간 옵션 반영', () => {
+test('출시작: 45일 안이면 후보, 넘으면 탈락, 기간 옵션 반영', () => {
   assert.equal(firstPass(item(), { nowTs: NOW }).kind, 'released');
-  const old = item({ release: { steam_release_date: NOW - 20 * DAY } });
-  assert.equal(firstPass(old, { nowTs: NOW }).drop, true);
-  assert.equal(firstPass(old, { nowTs: NOW, windowDays: 30 }).kind, 'released');
+  const at = (d) => item({ release: { steam_release_date: NOW - d * DAY } });
+  assert.equal(firstPass(at(45), { nowTs: NOW }).kind, 'released');
+  assert.equal(firstPass(at(46), { nowTs: NOW }).drop, true);
+  assert.equal(firstPass(at(46), { nowTs: NOW, windowDays: 60 }).kind, 'released');
+});
+test('VR 필수는 탈락, VR 지원만이면 통과', () => {
+  assert.equal(firstPass(item({ platforms: { vr_support: { vrhmd: true, vrhmd_only: true } } }), { nowTs: NOW }).reason, 'VR 기기 필수');
+  assert.equal(firstPass(item({ categories: { supported_player_categoryids: [9], feature_categoryids: [54] } }), { nowTs: NOW }).reason, 'VR 기기 필수');
+  assert.equal(firstPass(item({ platforms: { vr_support: { vrhmd: true } }, categories: { supported_player_categoryids: [9], feature_categoryids: [53] } }), { nowTs: NOW }).kind, 'released');
+  assert.equal(secondPass({ type: 'game', genres: [], categories: [{ id: 54, description: 'VR Only' }] }).reason, 'VR 기기 필수');
+});
+test('출시작 품질: 긍정 70% 미만은 탈락', () => {
+  const q = (percent_positive) => releasedQuality(item({ reviews: { summary_filtered: { review_count: 100, percent_positive } } })).ok;
+  assert.equal(q(70), true);
+  assert.equal(q(69), false);
+  assert.equal(q(undefined), false);
 });
 test('DLC·소프트웨어(type != 0)와 협동 카테고리 없는 게임(멀티·PvP만)은 탈락', () => {
   assert.equal(firstPass(item({ type: 4 }), { nowTs: NOW }).drop, true);

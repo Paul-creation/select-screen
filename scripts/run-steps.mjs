@@ -69,6 +69,7 @@ const GROUPS = {
     'enrich-update-date',
     'build-similar-games --apply', // 상세·찜 추천의 "비슷한 게임"(game_similar): 태그 득표·활동 코사인 상위 18개. 바뀐 게임만 저장, AI·외부 요청 없음. 표가 없으면(마이그레이션 전) 실패로 표시
     'pick-weekly-featured', // 메인 "이번주의 게임" 선정 (이번 주 기록이 이미 있으면 건너뜀)
+    'weekly-summary', // 추가·실패·못 본 수 + 이번 주에 들어온 게임의 인원 대조를 Actions 요약·디스코드에 (읽기만, AI 안 씀)
   ],
   // 매일 17:10 KST: YouTube 한도 초기화(태평양 자정) 직후, 새벽·주간 몫을 남기고 하이라이트 영상 수집 (한도 초과 시 조용히 멈춤)
   highlight: [
@@ -111,6 +112,9 @@ function run(rawStep) {
     });
   });
 }
+
+// weekly-summary가 "이번 실행에서 들어온 게임"을 고르는 기준 시각
+process.env.WEEKLY_SINCE = new Date().toISOString();
 
 const results = [];
 for (const s of steps) results.push(await run(s));

@@ -28,6 +28,7 @@ import { fetchSteamTags } from './lib/steam-tags.mjs';
 import { onlyIds } from './lib/only-ids.mjs';
 import { PLAYSTYLE_RULE, inventedPlaystyle } from './lib/playstyle-guard.mjs';
 import { JUDGE_TOOL, extractRows, runWithRetry, RAW_LOG_CHARS } from './lib/judge-batches.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const APPLY = process.argv.includes('--apply');
@@ -130,8 +131,8 @@ async function loadTargets(migrated) {
   }
   if (DRY_AI) {
     // 미리보기: 진입장벽만 빈 3 · 혼자만 빈 3 · 둘 다 빈 4 (SAMPLE=10 기준 비율, 아니면 3:3:나머지)
-    const { data, error } = await supabase.from('games').select(cols).eq('hidden', false)
-      .or('entry_barrier.is.null,solo_mode.is.null').order('created_at', { ascending: true });
+    const { data, error } = await readAll(() => supabase.from('games').select(cols).eq('hidden', false)
+      .or('entry_barrier.is.null,solo_mode.is.null').order('created_at', { ascending: true }));
     if (error) throw new Error(error.message);
     const rows = data.filter((g) => !migrated || FORCE || !g.filter_ai_at);
     const n = Math.min(3, Math.floor(SAMPLE * 0.3));

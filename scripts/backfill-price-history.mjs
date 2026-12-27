@@ -8,6 +8,7 @@ import { lookupItadId, getPriceHistory, ItadLimitError } from './lib/itad.mjs';
 import { onlyIds } from './lib/only-ids.mjs';
 import { recordChangedGames } from './lib/revalidateGames.mjs';
 import { isBackfillTarget, kstWeekday } from './lib/backfill-targets.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -21,10 +22,10 @@ async function main() {
   const changed = new Set(); // 새 기록이 들어간 게임 (상세 페이지 갱신 대상)
   if (!process.env.ITAD_API_KEY) return console.error('.env.local에 ITAD_API_KEY가 없어요');
 
-  const { data: games, error } = await onlyIds(supabase
+  const { data: games, error } = await readAll(() => onlyIds(supabase
     .from('games')
     .select('id, name, steam_appid, is_free, itad_id, price_history(price, checked_at)')).eq('hidden', false).eq('release_status', 'released')
-    .not('steam_appid', 'is', null);
+    .not('steam_appid', 'is', null));
   if (error) return console.error('조회 실패:', error.message);
 
   const allPaid = games.filter((g) => !g.is_free);

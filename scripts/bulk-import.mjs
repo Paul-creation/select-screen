@@ -28,6 +28,8 @@ import { judge, parseChart } from './lib/catalog-rules.mjs';
 import { fetchReviewSummary } from './lib/review-fetch.mjs';
 import { REVIEW_LABELS } from './lib/review-fill.mjs';
 import { releaseFields } from './lib/coming-soon.mjs';
+import { writeStats } from './lib/import-stats.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -42,10 +44,14 @@ const CURATOR_FILE = process.argv.includes('--curator') ? process.argv[process.a
 if (APPIDS_FILE && CURATOR_FILE) { console.error('--appids와 --curator는 같이 쓸 수 없어요'); process.exit(1); }
 const LIST_FILE = APPIDS_FILE || CURATOR_FILE; // 목록 파일로 들어오는 경로
 const CURATOR = !!CURATOR_FILE;
+// 추가·실패·못 본 수를 남길 이름 (weekly-summary가 읽음). 판매 순위 수집은 'bulk', 목록 수집은 --stats를 준 때만
+const STATS = process.argv.includes('--stats') ? process.argv[process.argv.indexOf('--stats') + 1] : LIST_FILE ? null : 'bulk';
 
 
 const MAX_NEW_GAMES = 200;
-const TIME_BUDGET_MS = 40 * 60 * 1000; // run-steps 단계 시간 제한(45분) 전에 스스로 멈춤
+const MAX_PAGES = 40; // 판매 순위 50개씩 — 후보를 먼저 다 모아 시간 초과로 못 본 수를 셈
+// run-steps 단계 시간 제한(45분) 전에 스스로 멈춤. --minutes N으로 짧게 (미리보기 확인용)
+const TIME_BUDGET_MS = (process.argv.includes('--minutes') ? Number(process.argv[process.argv.indexOf('--minutes') + 1]) || 40 : 40) * 60 * 1000;
 const CHART_URL = 'https://api.steampowered.com/ISteamChartsService/GetGamesByConcurrentPlayers/v1/';
 
 const startedAt = Date.now();
@@ -116,7 +122,7 @@ async function check(item) {
     const qs = comingSoon ? null : await fetchReviewSummary(appid, { curator: CURATOR }); // 출시 예정 게임은 리뷰가 없어 조회하지 않음
     if (!CURATOR && (!qs || !qs.total_reviews)) return skip('리뷰 정보 없음');
     const totalReviews = qs?.total_reviews || 0; // 큐레이터 목록은 리뷰가 없어도 들어옴
-    const positive = totalReviews ? qs.total_positive / totalReviews : 0;
+    const positive = totalReviews ? qs.positive_percent / 100 : 0;
     const info = { type, year, genres: enGenres, reviews: totalReviews, positive, name: enData.name, categories: enCategories, comingSoon };
     const ccu = chartCcu.get(appid) || 0;
     const verdict = judge(info, { fromList: !!LIST_FILE, force: item.force, ccu, curator: CURATOR });
@@ -187,22 +193,20 @@ async function fillNewGames(appids) {
 }
 
 async function main() {
-  const { data: existing, error } = await supabase.from('games').select('steam_appid');
+  const { data: existing, error } = await readAll(() => supabase.from('games').select('steam_appid'));
   if (error) return console.error('게임 목록 조회 실패:', error.message);
   const existingAppids = new Set((existing || []).map((g) => String(g.steam_appid)));
-  const { data: delisted } = await supabase.from('delisted_appids').select('steam_appid');
+  const { data: delisted, error: delistedError } = await readAll(() => supabase.from('delisted_appids').select('steam_appid'), { orderBy: 'steam_appid' });
+  if (delistedError) throw new Error(`delisted_appids 조회 실패: ${delistedError.message}`);
   const delistedAppids = new Set((delisted || []).map((d) => String(d.steam_appid)));
 
   console.log(`${APPLY ? '반영' : '미리보기'} — ${LIST_FILE ? `${LIST_FILE}의 게임만` : `한국 최고 판매 순위에서 새 게임 최대 ${MAX_NEW_GAMES}개`}\n`);
 
   const added = [];
   const already = [];
-  const seen = new Set(); // 차트와 판매 순위에 같은 게임이 둘 다 있어도 한 번만 확인
   let stoppedByTime = false;
 
   const handle = async (item) => {
-    if (seen.has(item.appid)) return;
-    seen.add(item.appid);
     if (existingAppids.has(item.appid)) { already.push(item); return; }
     if (delistedAppids.has(item.appid)) { skipped.push({ ...item, reason: '판매 중단 목록(delisted_appids)에 있음' }); return; }
     const ok = await check(item);
@@ -214,31 +218,35 @@ async function main() {
     console.log(`${APPLY ? '✅ 추가됨' : '➕ 추가 예정'}: ${ok.data.name} (${item.appid}) — ${ok.year ?? '출시일 모름'} · ${ok.via}${rel ? ` · 상태 ${rel.release_status}${rel.release_date_text ? ` · 출시일 "${rel.release_date_text}"` : ''}${rel.demo_appid ? ` · 데모 ${rel.demo_appid}` : ''}` : ''}${ok.usFallback ? ' · 미국 상점 정보(무료)' : ''}`);
   };
 
+  // 후보를 먼저 다 모음: 목록 파일, 또는 동접 차트(현재 동접 순) → 한국 판매 순위
+  let candidates;
+  chartCcu = await getChart(); // 목록 게임이 차트에 있으면 같은 인기 예외를 받음
   if (LIST_FILE) {
-    chartCcu = await getChart(); // 목록 게임이 차트에 있으면 같은 인기 예외를 받음
-    for (const item of readAppidsFile(LIST_FILE)) {
-      if (Date.now() - startedAt > TIME_BUDGET_MS) { stoppedByTime = true; break; }
-      await handle(item);
-    }
+    candidates = readAppidsFile(LIST_FILE);
   } else {
-    chartCcu = await getChart();
     console.log(`동접 차트 후보 ${chartCcu.size}개`);
-    for (const [appid] of [...chartCcu].sort((a, b) => b[1] - a[1])) {
-      if (added.length >= MAX_NEW_GAMES) break;
-      if (Date.now() - startedAt > TIME_BUDGET_MS) { stoppedByTime = true; break; }
-      await handle({ appid, name: '' });
-    }
-    for (let page = 0; !stoppedByTime && added.length < MAX_NEW_GAMES; page++) {
+    candidates = [...chartCcu].sort((a, b) => b[1] - a[1]).map(([appid]) => ({ appid, name: '' }));
+    for (let page = 0; page < MAX_PAGES; page++) {
       const items = await getKoreanTopSellers(page);
       if (!items?.length) break;
-      console.log(`페이지 ${page + 1}: ${items.length}개 후보`);
-      for (const item of items) {
-        if (added.length >= MAX_NEW_GAMES) break;
-        if (Date.now() - startedAt > TIME_BUDGET_MS) { stoppedByTime = true; break; }
-        await handle(item);
-      }
+      candidates.push(...items);
     }
   }
+  const unique = [...new Map(candidates.map((c) => [c.appid, c])).values()];
+  const fresh = unique.filter((c) => !existingAppids.has(c.appid));
+  if (!LIST_FILE) console.log(`후보 ${unique.length}개 중 DB에 없는 게임 ${fresh.length}개`);
+
+  let unseen = 0; // 시간 초과로 확인하지 못한 새 후보
+  for (const [i, item] of unique.entries()) {
+    if (!LIST_FILE && added.length >= MAX_NEW_GAMES) break;
+    if (Date.now() - startedAt > TIME_BUDGET_MS) {
+      stoppedByTime = true;
+      unseen = unique.slice(i).filter((c) => !existingAppids.has(c.appid) && !delistedAppids.has(c.appid)).length;
+      break;
+    }
+    await handle(item);
+  }
+  if (APPLY && STATS) writeStats(STATS, { added: added.length, failed: failed.length, unseen, failedList: failed.slice(0, 20).map((f) => ({ appid: f.appid, name: f.name, reason: f.reason })) });
 
   console.log(`\n${APPLY ? '추가' : '추가 예정'} ${added.length}개`);
   if (LIST_FILE) {
@@ -249,9 +257,9 @@ async function main() {
     }
   }
   if (!APPLY) {
-    const fresh = added.filter((x) => !x.legacyOk);
-    console.log(`\n이번 변경(인기 예외·연도 완화·force·무료 폴백) 덕에 새로 들어오는 게임 ${fresh.length}개 (예전 기준으로도 들어오는 게임은 ${added.length - fresh.length}개):`);
-    for (const x of fresh) {
+    const newly = added.filter((x) => !x.legacyOk);
+    console.log(`\n이번 변경(인기 예외·연도 완화·force·무료 폴백) 덕에 새로 들어오는 게임 ${newly.length}개 (예전 기준으로도 들어오는 게임은 ${added.length - newly.length}개):`);
+    for (const x of newly) {
       console.log(`   ➕ ${x.name} (${x.appid}) | 동접 ${x.ccu ? x.ccu.toLocaleString('ko-KR') : '-'} | 긍정 ${Math.round(x.positive * 100)}% | ${x.year ?? '출시일 모름'}년 | ${x.via}${x.usFallback ? ' | 미국 상점 정보(무료)' : ''}`);
     }
   }
@@ -259,7 +267,7 @@ async function main() {
     console.log(`\n스팀 요청·저장이 실패해서 건너뛴 게임 ${failed.length}개 (다음 실행 때 다시 시도됨):`);
     for (const f of failed) console.log(`   ❌ ${f.name || f.appid} (${f.appid}) — ${f.reason}`);
   }
-  if (stoppedByTime) console.log(`\n⏱️  ${TIME_BUDGET_MS / 60000}분이 지나서 여기서 멈춤 (남은 후보는 다음 실행 때 처리)`);
+  if (stoppedByTime) console.log(`\n⏱️  ${TIME_BUDGET_MS / 60000}분이 지나서 여기서 멈춤 (못 본 새 후보 ${unseen}개 — 다음 실행 때 처리)`);
   if (APPLY && added.length && (CURATOR || process.argv.includes('--fill-new')) && !process.argv.includes('--no-fill')) await fillNewGames(added.map((x) => x.appid));
   if (!APPLY) console.log(`\n${DRY_RUN ? '--dry-run이라 DB는 안 건드렸어요.' : '미리보기만 했어요.'} 반영하려면 --apply를 붙여 주세요`);
 }

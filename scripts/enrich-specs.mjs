@@ -8,6 +8,7 @@ import { parseKoreanSupport } from './lib/korean-support.mjs';
 import { steamGet, appdetailsUrl, SteamLimitError } from './lib/steam.mjs';
 import { refreshCategory } from './lib/category.mjs';
 import { decodeEntities } from './lib/html-entities.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -115,11 +116,11 @@ const EMPTY_FILTER = 'min_spec.is.null,release_date.is.null';
 const STEAM_FLAGS = ['has_dlc', 'family_sharing', 'is_early_access', 'has_workshop'];
 
 async function main() {
-  const { data: games, error: loadError } = await onlyIds(supabase
+  const { data: games, error: loadError } = await readAll(() => onlyIds(supabase
     .from('games')
     .select('id, name, steam_appid, tags, min_spec, recommended_spec, release_date, korean_support, storage_gb, achievement_count, min_players, max_players, solo_playable, solo_mode, review_positive_percent, review_total').eq('hidden', false)
     .not('steam_appid', 'is', null)
-    .or(EMPTY_FILTER));
+    .or(EMPTY_FILTER)));
   if (loadError) return console.error(`❌ 게임 목록을 못 불러옴: ${loadError.message}`);
 
   // 1인 게임 solo_playable 자동 수정 (루프 전에 한 번만)

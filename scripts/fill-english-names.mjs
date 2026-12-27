@@ -7,6 +7,7 @@
 // - AI 호출 없음. 스팀 appdetails(l=english)만 사용
 import { createClient } from '@supabase/supabase-js';
 import { onlyIds } from './lib/only-ids.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const APPLY = process.argv.includes('--apply');
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -31,7 +32,7 @@ async function englishName(appid) {
 }
 
 async function main() {
-  const { data, error } = await onlyIds(supabase.from('games').select('id, name, steam_appid, search_name_ko').eq('hidden', false).order('id'));
+  const { data, error } = await readAll(() => onlyIds(supabase.from('games').select('id, name, steam_appid, search_name_ko').eq('hidden', false).order('id')));
   if (error) throw new Error(`게임 목록을 못 불러옴: ${error.message}`);
   const korean = data.filter((g) => /[가-힣]/.test(g.name));
   // 이름이나 별명에 영문자가 이미 있으면 영어로도 찾히는 게임이라 건너뜀

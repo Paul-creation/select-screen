@@ -4,6 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { onlyIds } from './lib/only-ids.mjs';
 import { PLAYSTYLE_RULE, filterActivities } from './lib/playstyle-guard.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const SERVER = ['상시 온라인', '온라인 + 오프라인', '오프라인 전용']; // 인터넷 필요 여부 (DB 제약과 같음)
@@ -76,10 +77,10 @@ async function handle(g) {
 
 async function main() {
   if (!process.env.ANTHROPIC_API_KEY) return console.error('.env.local에 ANTHROPIC_API_KEY가 없어요');
-  const { data, error } = await onlyIds(supabase
+  const { data, error } = await readAll(() => onlyIds(supabase
     .from('games')
     .select('id, name, steam_categories, tags, description, min_players, max_players, solo_playable, has_online_coop, has_local_coop, has_pvp, has_ending, ending_note, server_type, multiplayer_host, activities').eq('hidden', false)
-    .is('details_ai_at', null));
+    .is('details_ai_at', null)));
   if (error) return console.error('조회 실패:', error.message);
 
   const games = data.filter((g) => g.has_ending == null || !g.server_type || !(g.activities?.length));

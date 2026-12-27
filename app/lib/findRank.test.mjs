@@ -187,8 +187,8 @@ test('장르 섞기는 자격 등급을 넘지 않는다 — 불통과 게임을
 });
 
 test('정렬 버튼 5개: 잘 맞는 순·뜨는 순·많이 하는 순·할인 큰 순·낮은 가격순 (최근 추가순 버튼 없음)', () => {
-  assert.deepEqual(SORTS.map(([k]) => k), ['fit', 'hot', 'pop', 'discount', 'price']);
-  assert.deepEqual(SORTS.map(([, l]) => l), ['잘 맞는 순', '뜨는 순', '많이 하는 순', '할인 큰 순', '낮은 가격순']);
+  assert.deepEqual(SORTS.map(([k]) => k), ['fit', 'hot', 'pop', 'discount', 'price', 'recent']);
+  assert.deepEqual(SORTS.map(([, l]) => l), ['잘 맞는 순', '뜨는 순', '많이 하는 순', '할인 큰 순', '낮은 가격순', '최근 추가순']);
   const a = mk({ trend_score: 1, current_players: 50, price_final: 9000, price_discount: 10, heat_rank: 3 });
   const b = mk({ trend_score: 9, current_players: 900, price_final: 3000, price_discount: 50, heat_rank: 2 });
   const c = mk({ trend_score: 5, current_players: 300, price_final: 6000, price_discount: 30, heat_rank: 1 });

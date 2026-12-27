@@ -21,6 +21,7 @@ import { getCoopTargets, gameNameKeys, searchKeyword, searchExcludeSuffix, exclu
 import { videoRejectReason, isGenericName } from './lib/video-filter.mjs';
 import { STREAMER_UNITS_PER_DAY } from './lib/streamer-videos.mjs';
 import { TRAILER_UNIT, THU_TRAILER_YT_MAX, pacificNow } from './lib/quota-plan.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
@@ -176,11 +177,11 @@ async function main() {
   let budget, games;
   try {
     budget = await computeBudget();
-    const { data, error } = await supabase
+    const { data, error } = await readAll(() => supabase
       .from('games')
       .select('id, name, heat_rank, search_name_ko, video_exclude_terms, highlight_videos_at').eq('hidden', false)
       .not('heat_rank', 'is', null)
-      .order('heat_rank', { ascending: true });
+      .order('heat_rank', { ascending: true }));
     if (error) throw new Error(`게임 목록을 못 불러옴: ${error.message}`);
     games = data;
   } catch (e) {

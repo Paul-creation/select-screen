@@ -10,6 +10,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { onlyIds } from './lib/only-ids.mjs';
 import { getCoopTargets } from './lib/coop-targets.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const EXPAND = process.argv.includes('--expand');
@@ -79,7 +80,7 @@ function merge(existing, extra, gameName) {
 }
 
 async function getAllGames() {
-  const { data, error } = await onlyIds(supabase.from('games').select('id, name, search_name_ko').eq('hidden', false).order('id'));
+  const { data, error } = await readAll(() => onlyIds(supabase.from('games').select('id, name, search_name_ko').eq('hidden', false).order('id')));
   if (error) throw new Error(`게임 목록을 못 불러옴: ${error.message}`);
   return data;
 }

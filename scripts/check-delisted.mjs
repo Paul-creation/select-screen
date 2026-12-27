@@ -6,6 +6,7 @@
 // 실행: node --env-file=.env.local scripts/check-delisted.mjs
 import { createClient } from '@supabase/supabase-js';
 import { steamGet } from './lib/steam.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -16,7 +17,7 @@ const BATCH = 100;
 const FREE_TO_PLAY_GENRE = '37';
 
 async function main() {
-  const { data: games, error } = await supabase.from('games').select('id, name, steam_appid').not('steam_appid', 'is', null);
+  const { data: games, error } = await readAll(() => supabase.from('games').select('id, name, steam_appid').not('steam_appid', 'is', null));
   if (error) {
     console.error('조회 실패:', error.message);
     return;

@@ -7,6 +7,7 @@
 // - 이미 값이 있는 게임은 건드리지 않음
 import { createClient } from '@supabase/supabase-js';
 import { onlyIds } from './lib/only-ids.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const APPLY = process.argv.includes('--apply');
@@ -34,9 +35,11 @@ async function storeCover(appid) {
   }
 }
 
-let query = supabase.from('games').select('id, name, steam_appid').eq('hidden', false).not('steam_appid', 'is', null);
-query = RETRY ? query.eq('cover_vertical_url', '') : query.is('cover_vertical_url', null);
-const { data: games, error } = await onlyIds(query);
+const build = () => {
+  const query = supabase.from('games').select('id, name, steam_appid').eq('hidden', false).not('steam_appid', 'is', null);
+  return onlyIds(RETRY ? query.eq('cover_vertical_url', '') : query.is('cover_vertical_url', null));
+};
+const { data: games, error } = await readAll(build);
 if (error) { console.error('조회 실패:', error.message); process.exit(1); }
 console.log(`${RETRY ? '세로 표지 없음으로 표시된' : '세로 표지 확인 안 한'} 스팀 게임 ${games.length}개 처리${APPLY ? '' : ' (미리보기)'}\n`);
 

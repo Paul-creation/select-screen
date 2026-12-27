@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { onlyIds } from './lib/only-ids.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -31,9 +32,9 @@ const TAG_KO = {
 };
 
 async function main() {
-  const { data: games, error } = await onlyIds(supabase
+  const { data: games, error } = await readAll(() => onlyIds(supabase
     .from('games')
-    .select('id, name, steam_appid, tags').eq('hidden', false).not('steam_appid', 'is', null));
+    .select('id, name, steam_appid, tags').eq('hidden', false).not('steam_appid', 'is', null)));
 
   if (error) {
     console.error('조회 실패:', error.message);

@@ -8,6 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { steamGet, appdetailsUrl } from './lib/steam.mjs';
 import { judgeDemo, parentListsDemo } from './lib/expired-demos.mjs';
 import { recordChangedGames } from './lib/revalidateGames.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const APPLY = process.argv.includes('--apply');
 const TIME_BUDGET_MS = 40 * 60 * 1000; // run-steps 단계 시간 제한(45분) 전에 스스로 멈춤
@@ -16,13 +17,13 @@ const startedAt = Date.now();
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
 async function main() {
-  const { data: games, error } = await supabase
+  const { data: games, error } = await readAll(() => supabase
     .from('games')
     .select('id, name, steam_appid, demo_appid')
     .not('demo_appid', 'is', null)
     .neq('demo_appid', '')
     .not('steam_appid', 'is', null)
-    .order('id');
+    .order('id'));
   if (error) throw new Error(`데모 게임 조회 실패: ${error.message}`);
   console.log(`${APPLY ? '반영' : '미리보기'} — 데모가 있는 게임 ${games.length}개 확인\n`);
 

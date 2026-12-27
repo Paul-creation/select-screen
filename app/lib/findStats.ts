@@ -16,7 +16,7 @@ export const N_MAX = 16;
 export type StatPlace = keyof typeof RANK_MAX;
 export const PLACES: [StatPlace, string][] = [['find', '검색 결과'], ['winter_sale', '겨울 세일']];
 export const ROLES_ALLOWED = ['', 'best', 'rising', 'gem'];
-const SORTS_ALLOWED: string[] = ['', 'recent', ...SORTS.map(([k]) => k)];
+const SORTS_ALLOWED: string[] = ['', ...SORTS.map(([k]) => k)];
 const HOWS_ALLOWED: string[] = ['', ...HOWS.map((h) => h.key)];
 
 export type StatRow = {

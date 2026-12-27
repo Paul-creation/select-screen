@@ -24,7 +24,11 @@ jobs:
         run: printf '%s\n' "$ENV_FILE" > .env.local
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
-      - run: node scripts/run-steps.mjs weekly
+      - env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          [ -n "$DISCORD_WEBHOOK_URL" ] || unset DISCORD_WEBHOOK_URL
+          node scripts/run-steps.mjs weekly
       # 인원 검증 대기 목록(scripts/.cache/pending-players.json)을 내려받을 수 있게 올림 (숨김 폴더라 include-hidden-files)
       - if: always()
         uses: actions/upload-artifact@v6

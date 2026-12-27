@@ -6,6 +6,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { onlyIds } from './lib/only-ids.mjs';
 import { steamGet, appdetailsUrl, SteamLimitError } from './lib/steam.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -16,12 +17,12 @@ const MAX = Number((process.argv.find((a) => a.startsWith('--max=')) || '').slic
 const PER_GAME = 10;
 
 async function main() {
-  const { data, error } = await onlyIds(supabase
+  const { data, error } = await readAll(() => onlyIds(supabase
     .from('games')
     .select('id, name, steam_appid')
     .eq('hidden', false)
     .not('steam_appid', 'is', null)
-    .is('screenshots', null));
+    .is('screenshots', null)));
   if (error) return console.error(`❌ 게임 목록을 못 불러옴: ${error.message}`);
   const games = data.slice(0, MAX);
   console.log(`스크린샷이 빈 스팀 게임 ${data.length}개 중 ${games.length}개 처리 (약 ${Math.ceil(games.length * 2 / 60)}분)\n`);

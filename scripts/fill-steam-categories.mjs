@@ -16,6 +16,7 @@ import { steamGet, appdetailsUrl, SteamLimitError } from './lib/steam.mjs';
 import { refreshCategory } from './lib/category.mjs';
 import { localCoopFromCategories } from './lib/local-coop.mjs';
 import { onlyIds } from './lib/only-ids.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const CACHE = 'scripts/.cache/steam-categories.json';
@@ -31,11 +32,11 @@ async function main() {
   const cache = fs.existsSync(CACHE) ? JSON.parse(fs.readFileSync(CACHE, 'utf8')) : {};
   const save = () => { fs.mkdirSync('scripts/.cache', { recursive: true }); fs.writeFileSync(CACHE, JSON.stringify(cache, null, 2)); };
 
-  const { data, error } = await onlyIds(supabase
+  const { data, error } = await readAll(() => onlyIds(supabase
     .from('games')
     .select(`id, name, steam_appid, solo_playable, ${FIELDS.join(', ')}`)).eq('hidden', false)
     .not('steam_appid', 'is', null)
-    .order('id');
+    .order('id'));
   if (error) throw new Error(`게임 목록을 못 불러옴: ${error.message}`);
   const todo = data.filter((g) => FIELDS.some((f) => g[f] == null));
   console.log(`스팀 게임 ${data.length}개 중 빈 칸이 있는 게임 ${todo.length}개 처리\n`);

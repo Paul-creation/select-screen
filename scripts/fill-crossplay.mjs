@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { steamGet, appdetailsUrl, SteamLimitError } from './lib/steam.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const APPLY = process.argv.includes('--apply');
 const TRUE_ONLY = process.argv.includes('--true-only');
@@ -22,9 +23,9 @@ async function main() {
   const cache = fs.existsSync(CACHE) ? JSON.parse(fs.readFileSync(CACHE, 'utf8')) : {};
   const save = () => { fs.mkdirSync('scripts/.cache', { recursive: true }); fs.writeFileSync(CACHE, JSON.stringify(cache, null, 2)); };
 
-  const { data, error } = await supabase
+  const { data, error } = await readAll(() => supabase
     .from('games').select('id, name, steam_appid, has_crossplay').eq('hidden', false)
-    .not('steam_appid', 'is', null).is('has_crossplay', null).order('id');
+    .not('steam_appid', 'is', null).is('has_crossplay', null).order('id'));
   if (error) throw new Error(`게임 목록을 못 불러옴: ${error.message}\n→ supabase/migrations/20261014090000_launch_extras.sql 을 먼저 실행하세요`);
   console.log(`${APPLY ? '[반영]' : '[미리보기]'} 크로스플레이 칸이 빈 스팀 게임 ${data.length}개\n`);
 

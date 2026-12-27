@@ -3,8 +3,10 @@
 import { EXCLUDE_GENRES } from './catalog-rules.mjs';
 import { isNonGame } from './non-game.mjs';
 
-export const WINDOW_DAYS = 14; // 출시작: 최근 이 기간 안에 출시
+export const WINDOW_DAYS = 45; // 출시작: 최근 이 기간 안에 출시
 export const MIN_REVIEWS = 50; // 출시작: 리뷰 이만큼 이상
+export const MIN_POSITIVE = 70; // 출시작: 긍정 %가 이만큼 이상 (모르면 탈락)
+export const VR_ONLY_CATEGORY = 54; // 스팀 "VR Only" — VR 기기가 꼭 필요한 게임. "VR Supported"(53)는 해당 없음
 export const UPCOMING_TOP_RANK = 30; // 출시 예정작: 스팀 "인기 출시 예정" 순위가 이 안 (팔로워 수는 로그인 없이 못 받아 순위로 대신함)
 export const UPCOMING_WITHIN_DAYS = 60; // 출시 예정작: 출시일이 이 기간 안 (출시일을 모르면 탈락)
 export const WEEKLY_MAX_RELEASED = 20; // 주 상한: 출시작 (리뷰 많은 순)
@@ -33,6 +35,7 @@ export function normalizeItem(it) {
     reviews: s?.review_count || 0,
     positive: s?.percent_positive ?? null,
     isFree: it.is_free === true,
+    vrOnly: it.platforms?.vr_support?.vrhmd_only === true || (it.categories?.feature_categoryids || []).includes(VR_ONLY_CATEGORY),
   };
 }
 
@@ -42,6 +45,7 @@ export function firstPass(c, { nowTs, rank = null, windowDays = WINDOW_DAYS } = 
   if (!c.success) return { drop: true, reason: '스팀 상점 정보 없음' };
   if (c.type !== 0) return { drop: true, reason: '종류가 game이 아님 (DLC·사운드트랙·소프트웨어 등)' };
   if (!c.categories.length) return { drop: true, reason: '협동·온라인 협동 카테고리 없음' };
+  if (c.vrOnly) return { drop: true, reason: 'VR 기기 필수' };
   if (c.comingSoon) {
     if (rank == null) return { drop: true, reason: '출시 예정 · 인기 순위 목록 밖' };
     if (rank > UPCOMING_TOP_RANK) return { drop: true, reason: `출시 예정 · 인기 순위 ${rank}위 (기준 ${UPCOMING_TOP_RANK}위 안)` };
@@ -57,10 +61,11 @@ export function firstPass(c, { nowTs, rank = null, windowDays = WINDOW_DAYS } = 
   return { kind: 'released' };
 }
 
-// 출시작 품질: 리뷰 수
+// 출시작 품질: 리뷰 수와 긍정 비율
 export function releasedQuality(c) {
-  if (c.reviews >= MIN_REVIEWS) return { ok: true, why: `리뷰 ${c.reviews.toLocaleString('ko-KR')}개` };
-  return { ok: false, why: `리뷰 ${c.reviews}개` };
+  if (c.reviews < MIN_REVIEWS) return { ok: false, why: `리뷰 ${c.reviews}개` };
+  if (c.positive == null || c.positive < MIN_POSITIVE) return { ok: false, why: `긍정 ${c.positive ?? '?'}% (기준 ${MIN_POSITIVE}% 이상)` };
+  return { ok: true, why: `리뷰 ${c.reviews.toLocaleString('ko-KR')}개 · 긍정 ${c.positive}%` };
 }
 
 // appdetails(영어) 기준 2차 판정: 성인 표시·제외 장르·도구류
@@ -69,6 +74,7 @@ export function secondPass(data) {
   if (ids.some((id) => SEXUAL_DESCRIPTOR_IDS.includes(id))) return { ok: false, reason: `성인 콘텐츠 표시 (${ids.filter((i) => SEXUAL_DESCRIPTOR_IDS.includes(i)).join(',')})` };
   const genres = (data?.genres || []).map((g) => g.description);
   const categories = (data?.categories || []).map((c) => c.description);
+  if ((data?.categories || []).some((c) => Number(c.id) === VR_ONLY_CATEGORY)) return { ok: false, reason: 'VR 기기 필수' };
   if (data?.type !== 'game') return { ok: false, reason: `스팀 종류가 game이 아님 (${data?.type})` };
   if (EXCLUDE_GENRES.some((e) => genres.includes(e)) || isNonGame(genres, { name: data?.name, categories })) return { ok: false, reason: `제외 장르 (${genres.join(', ')})` };
   return { ok: true };

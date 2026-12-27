@@ -6,6 +6,7 @@
 // - 칸이 없으면(마이그레이션 supabase/migrations/20261108090000_description_ko.sql 전) 안내만 하고 정상 종료. 스팀 요청이 실패하면 아무것도 바꾸지 않음
 import { createClient } from '@supabase/supabase-js';
 import { steamGet } from './lib/steam.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const APPLY = process.argv.includes('--apply');
@@ -23,7 +24,7 @@ async function main() {
     }
   }
   if (!rank.size) return console.log('순위를 못 받아서 아무것도 바꾸지 않아요');
-  const { data, error } = await supabase.from('games').select('id, name, steam_appid, release_status, upcoming_rank').or('release_status.eq.coming_soon,upcoming_rank.not.is.null');
+  const { data, error } = await readAll(() => supabase.from('games').select('id, name, steam_appid, release_status, upcoming_rank').or('release_status.eq.coming_soon,upcoming_rank.not.is.null'));
   if (error) throw new Error(error.message);
   const changes = data.map((g) => ({ g, to: g.release_status === 'coming_soon' ? rank.get(String(g.steam_appid)) ?? null : null })).filter((c) => c.to !== g_rank(c.g));
   function g_rank(g) { return g.upcoming_rank ?? null; }

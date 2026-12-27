@@ -12,6 +12,7 @@ import { steamGet, SteamLimitError } from './lib/steam.mjs';
 import { onlyIds } from './lib/only-ids.mjs';
 import { markPriceStatus, noPriceIds, recordPriceCheck } from './lib/price-check.mjs';
 import { recordChangedGames } from './lib/revalidateGames.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 export const BATCH = 50;
 // 요청 제한이 이만큼 연달아 풀리지 않으면 남은 배치는 시도하지 않고 멈춤 (막힌 상태로 계속 두드리지 않음. 배치당 최악 약 3.6분)
@@ -100,10 +101,10 @@ export async function processPrices({ supabase, paid, getBatch, log = console.lo
 
 async function main() {
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
-  const { data: games, error } = await onlyIds(supabase
+  const { data: games, error } = await readAll(() => onlyIds(supabase
     .from('games')
     .select('id, name, steam_appid, is_free, price_history(id, price, discount_percent, checked_at, original_price)')).eq('hidden', false).eq('release_status', 'released')
-    .not('steam_appid', 'is', null);
+    .not('steam_appid', 'is', null));
   if (error) {
     console.error('조회 실패:', error.message);
     process.exit(1);

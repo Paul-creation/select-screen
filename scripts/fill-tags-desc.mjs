@@ -2,6 +2,7 @@
 // 남은 빈칸 마무리: ① 짧은 설명은 스팀 한국어 소개로 교체(무료) ② 태그 1개 이하 게임은 Haiku가 "기존 태그 목록 안에서만" 골라 채움
 import { createClient } from '@supabase/supabase-js';
 import { ONLY_IDS } from './lib/only-ids.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -49,9 +50,9 @@ JSON 배열로만 답해. 예: ["호러","온라인 협동","생존"]`,
 }
 
 async function main() {
-  const { data: games, error } = await supabase
+  const { data: games, error } = await readAll(() => supabase
     .from('games')
-    .select('id, name, steam_appid, tags, description').eq('hidden', false);
+    .select('id, name, steam_appid, tags, description').eq('hidden', false));
   if (error) return console.error('조회 실패:', error.message);
 
   // 태그 목록(vocab)은 전체 게임으로 만들고, 채우는 대상만 --ids로 좁힘

@@ -5,7 +5,8 @@
 //       node --env-file=.env.local scripts/find-new-coop-games.mjs --backfill-days 30      (출시작 기간을 30일로 — 첫 실행에 밀린 신작 채울 때 한 번만, --apply와 같이 써도 됨)
 // 기준 (scripts/lib/new-coop-rules.mjs)
 //   공통: 스팀 카테고리에 협동(9) 또는 온라인 협동(38) 필수 (멀티·PvP만 있는 게임 제외), 종류 game, 성인 콘텐츠 표시(1·3·4번)·제외 장르 제외, 이미 games에 있는 appid(hidden 포함)·판매 중단 목록 제외
-//   출시작: 최근 14일(--backfill-days로 변경) 안 출시 + 리뷰 50개 이상
+//   VR 기기가 꼭 필요한 게임(VR Only) 제외
+//   출시작: 최근 45일(--backfill-days로 변경) 안 출시 + 리뷰 50개 이상 + 긍정 70% 이상
 //   출시 예정작: 출시일이 60일 안 + 스팀 "인기 출시 예정" 30위 안 (팔로워 수는 로그인 없이 못 받아 이 순위로 대신함)
 //   주 상한: 출시작 20개(리뷰 많은 순) + 출시 예정작 10개(출시일 가까운 순). 첫 실행(--backfill-days)은 출시작 40 + 출시 예정 10 (--max-released N으로 직접 지정 가능)
 // 데이터: 스팀 검색(협동·온라인 협동 카테고리를 하나씩 검색해 합침) → IStoreBrowseService/GetItems(100개씩, 종류·카테고리·출시일·리뷰) → appdetails(통과 후보만, 성인·장르). 요청 간격 2초(steam.mjs), AI 안 씀
@@ -15,7 +16,9 @@ import { createClient } from '@supabase/supabase-js';
 import { spawnSync } from 'node:child_process';
 import { writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { steamGet, appdetailsUrl } from './lib/steam.mjs';
-import { normalizeItem, firstPass, releasedQuality, secondPass, rankPassed, WINDOW_DAYS, WEEKLY_MAX_RELEASED, WEEKLY_MAX_UPCOMING, UPCOMING_TOP_RANK, UPCOMING_WITHIN_DAYS, MIN_REVIEWS } from './lib/new-coop-rules.mjs';
+import { normalizeItem, firstPass, releasedQuality, secondPass, rankPassed, WINDOW_DAYS, WEEKLY_MAX_RELEASED, WEEKLY_MAX_UPCOMING, UPCOMING_TOP_RANK, UPCOMING_WITHIN_DAYS, MIN_REVIEWS, MIN_POSITIVE } from './lib/new-coop-rules.mjs';
+import { readAll } from './lib/read-all.mjs';
+import { writeStats, readStats } from './lib/import-stats.mjs';
 
 const APPLY = process.argv.includes('--apply');
 const bi = process.argv.indexOf('--backfill-days');
@@ -31,9 +34,9 @@ const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.
 const nowTs = Math.floor(Date.now() / 1000);
 const SEARCH = 'https://store.steampowered.com/search/results?json=1&cc=kr&l=english&category1=998';
 const SEARCH_CATEGORIES = [9, 38]; // 협동·온라인 협동 — category3에 쉼표로 여럿 주면 AND라서 하나씩 검색해 합침
-const MAX_RELEASED_PAGES = 12; // 100개씩, 보통 기간을 넘기는 페이지가 나오면 거기서 멈춤
+const MAX_RELEASED_PAGES = 30; // 100개씩, 보통 기간을 넘기는 페이지가 나오면 거기서 멈춤
 const UPCOMING_PAGES = 1; // 인기 출시 예정 상위 100
-const getItemsUrl = (appids) => `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify({ ids: appids.map((a) => ({ appid: Number(a) })), context: { language: 'english', country_code: 'KR' }, data_request: { include_reviews: true, include_release: true } }))}`;
+const getItemsUrl = (appids) => `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify({ ids: appids.map((a) => ({ appid: Number(a) })), context: { language: 'english', country_code: 'KR' }, data_request: { include_reviews: true, include_release: true, include_platforms: true } }))}`;
 const fmtDate = (ts) => (ts ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date(ts * 1000)) : '-');
 const appidOf = (x) => x.logo?.match(/\/apps\/(\d+)\//)?.[1];
 const cache = new Map();
@@ -61,11 +64,12 @@ async function revalidate() {
 }
 
 async function main() {
-  console.log(`${APPLY ? '반영' : '미리보기(DB 쓰기 없음)'} — 최근 ${WINDOW}일 협동 신작(리뷰 ${MIN_REVIEWS}개 이상) + ${UPCOMING_WITHIN_DAYS}일 안 출시 예정 인기 ${UPCOMING_TOP_RANK}위 안\n`);
-  const { data: existing, error } = await supabase.from('games').select('steam_appid'); // hidden 포함
+  console.log(`${APPLY ? '반영' : '미리보기(DB 쓰기 없음)'} — 최근 ${WINDOW}일 협동 신작(리뷰 ${MIN_REVIEWS}개 이상·긍정 ${MIN_POSITIVE}% 이상) + ${UPCOMING_WITHIN_DAYS}일 안 출시 예정 인기 ${UPCOMING_TOP_RANK}위 안\n`);
+  const { data: existing, error } = await readAll(() => supabase.from('games').select('steam_appid')); // hidden 포함
   if (error) throw new Error(`games 조회 실패: ${error.message}`);
   const have = new Set((existing || []).map((g) => String(g.steam_appid)));
-  const { data: del } = await supabase.from('delisted_appids').select('steam_appid');
+  const { data: del, error: delistedError } = await readAll(() => supabase.from('delisted_appids').select('steam_appid'), { orderBy: 'steam_appid' });
+  if (delistedError) throw new Error(`delisted_appids 조회 실패: ${delistedError.message}`);
   const delisted = new Set((del || []).map((d) => String(d.steam_appid)));
 
   // 1) 후보 모으기
@@ -110,12 +114,13 @@ async function main() {
     if (fp.kind === 'released') {
       const q = releasedQuality(c);
       row.reason = q.why;
-      if (!q.ok) { rows.push({ ...row, status: c.reviews >= 30 ? 'near' : 'drop', reason: `리뷰 기준 미달 (${q.why})` }); continue; }
+      if (!q.ok) { rows.push({ ...row, status: c.reviews >= 30 ? 'near' : 'drop', reason: `${c.reviews < MIN_REVIEWS ? '리뷰' : '긍정 비율'} 기준 미달 (${q.why})` }); continue; }
     }
     rows.push({ ...row, status: 'cand' });
   }
 
   // 3) 2차 판정 (appdetails) — 통과 후보만
+  const checkFailed = []; // 요청 실패로 확인 못 한 게임
   for (const r of rows.filter((x) => x.status === 'cand')) {
     try {
       const res = (await steamGet(appdetailsUrl(r.c.appid, 'english', 'kr')))?.[r.c.appid];
@@ -124,7 +129,7 @@ async function main() {
       if (!sp.ok) { r.status = 'drop'; r.reason = sp.reason; continue; }
       r.status = 'pass';
       r.reason = r.kind === 'upcoming' ? `인기 출시 예정 ${r.rank}위` : r.reason;
-    } catch (e) { r.status = 'drop'; r.reason = `확인 실패: ${e.message}`; }
+    } catch (e) { r.status = 'drop'; r.reason = `확인 실패: ${e.message}`; checkFailed.push({ appid: r.c.appid, name: r.c.name, reason: e.message }); }
   }
 
   // 4) 출력
@@ -151,14 +156,16 @@ async function main() {
   mkdirSync('scripts/.cache', { recursive: true });
   writeFileSync('scripts/.cache/new-coop-preview.json', JSON.stringify({ at: new Date().toISOString(), windowDays: WINDOW, rows }, null, 1));
   if (!APPLY) { console.log('\n미리보기만 했어요. DB는 안 건드렸어요. 반영하려면 --apply'); return; }
-  if (!top.length) { console.log('\n추가할 게임이 없어요.'); writeSummary([]); return; }
+  const saveStats = (added, childFailed = []) => { const list = [...checkFailed, ...childFailed]; writeStats('coop', { added, failed: list.length, unseen: 0, failedList: list.slice(0, 20) }); };
+  if (!top.length) { console.log('\n추가할 게임이 없어요.'); writeSummary([]); saveStats(0); return; }
 
   // 5) 추가 — bulk-import --curator를 그대로 씀 (출시 예정작·카테고리·크로스플레이 저장 재사용)
   const listFile = 'scripts/.cache/new-coop-list.json';
   writeFileSync(listFile, JSON.stringify(top.map((r) => ({ steam_appid: r.c.appid, name: r.c.name })), null, 1));
   const envArgs = process.execArgv.filter((a) => a.startsWith('--env-file'));
   console.log(`\n▶ bulk-import --curator ${listFile} --apply (${top.length}개)\n`);
-  const res = spawnSync('node', [...envArgs, 'scripts/bulk-import.mjs', '--curator', listFile, '--apply', '--no-fill'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const startedMs = Date.now();
+  const res = spawnSync('node', [...envArgs, 'scripts/bulk-import.mjs', '--curator', listFile, '--apply', '--no-fill', '--stats', 'coop-child'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   process.stdout.write(res.stdout || '');
   if (res.stderr) process.stderr.write(res.stderr);
   const addedApps = [...(res.stdout || '').matchAll(/✅ 추가됨: (.+) \((\d+)\) —/g)].map((m) => ({ appid: m[2], name: m[1] }));
@@ -170,6 +177,8 @@ async function main() {
   });
   console.log(`\n이번에 추가된 게임 ${added.length}개 (대상 ${top.length}개 중)`);
   writeSummary(added);
+  const child = readStats('coop-child', startedMs - 1000);
+  saveStats(added.length, child?.failedList ?? []);
   if (added.length) await revalidate();
   if (res.status !== 0) process.exit(1);
 }

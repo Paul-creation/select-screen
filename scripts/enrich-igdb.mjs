@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { onlyIds } from './lib/only-ids.mjs';
 import { getIgdbToken, igdbQuery, steamLookupBody, igdbValues, derivePlatform, isBlank, sameName, fetchTimeToBeat } from './lib/igdb.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 // 플레이 시간(ttb_*, 초)은 ttb_count가 빈 스팀 게임만 채운다 (IGDB에 값이 없으면 ttb_count = 0으로 표시해 다시 묻지 않음)
 // 실행: node --env-file=.env.local scripts/enrich-igdb.mjs --ttb-only            (플레이 시간만, 미리보기)
@@ -36,7 +37,7 @@ async function fetchByName(name, token) {
 }
 
 async function fillTimeToBeat(token) {
-  const { data: games, error } = await onlyIds(supabase.from('games').select('id, name, steam_appid').eq('hidden', false).not('steam_appid', 'is', null).is('ttb_count', null));
+  const { data: games, error } = await readAll(() => onlyIds(supabase.from('games').select('id, name, steam_appid').eq('hidden', false).not('steam_appid', 'is', null).is('ttb_count', null)));
   if (error) { console.error('플레이 시간 대상 조회 실패:', error.message); return; }
   const found = await fetchTimeToBeat(games.map((g) => String(g.steam_appid)), token);
   let filled = 0, none = 0, missing = 0;
@@ -63,9 +64,9 @@ async function main() {
   }
   if (TTB_ONLY) return fillTimeToBeat(token);
 
-  const { data: games } = await onlyIds(supabase
+  const { data: games } = await readAll(() => onlyIds(supabase
     .from('games')
-    .select('id, name, steam_appid, platform, genres, themes, critic_score, developer, publisher').eq('hidden', false));
+    .select('id, name, steam_appid, platform, genres, themes, critic_score, developer, publisher').eq('hidden', false)));
 
   if (!games) return;
 

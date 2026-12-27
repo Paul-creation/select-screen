@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { onlyIds } from './lib/only-ids.mjs';
 import { parseKoreanSupport } from './lib/korean-support.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -21,10 +22,10 @@ const CATEGORY_TAG = {
 };
 
 async function main() {
-  const { data: games, error } = await onlyIds(supabase
+  const { data: games, error } = await readAll(() => onlyIds(supabase
     .from('games')
     .select('id, name, steam_appid, tags, korean_support, is_free, price_history(price)').eq('hidden', false)
-    .not('steam_appid', 'is', null));
+    .not('steam_appid', 'is', null)));
   if (error) return console.error('조회 실패:', error.message);
 
   const targets = games.filter((g) => {

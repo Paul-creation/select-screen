@@ -18,6 +18,7 @@ import { onlyIds } from './lib/only-ids.mjs';
 import { steamGet, appdetailsUrl } from './lib/steam.mjs';
 import { fetchSteamTags } from './lib/steam-tags.mjs';
 import { classify, parseJson } from './lib/activities-classify.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 // 모델·가격 출처: Anthropic 가격표 https://platform.claude.com/docs/en/about-claude/pricing (2026-10-15 확인)
 // Sonnet 5.5 $2 입력 / $10 출력 per MTok, 배치 50% 할인 → $1 / $5, 캐시 쓰기(5분) 2.5×0.5, 캐시 읽기 0.1×0.5
@@ -182,12 +183,17 @@ async function main() {
   if (!process.env.ANTHROPIC_API_KEY) return console.error('.env.local에 ANTHROPIC_API_KEY가 없어요');
 
   const cols = 'id, name, steam_appid, description' + (APPLY ? ', activities_ai_at' : '');
+  let meta = null;
+  if (COLLECT) { meta = readJson(`${CACHE_DIR}/activities-v2-batch-${COLLECT}.json`, null); if (!meta) return console.error('그 배치의 메타 파일이 없어요'); }
+  const build = () => {
   let q = supabase.from('games').select(cols).eq('hidden', false).not('steam_appid', 'is', null).order('heat_rank', { ascending: true, nullsFirst: false });
   q = onlyIds(q);
   if (APPLY) q = q.is('activities_ai_at', null);
   if (NEW_DAYS) q = q.gte('created_at', new Date(Date.now() - NEW_DAYS * 24 * 60 * 60 * 1000).toISOString());
-  if (COLLECT) { const meta = readJson(`${CACHE_DIR}/activities-v2-batch-${COLLECT}.json`, null); if (!meta) return console.error('그 배치의 메타 파일이 없어요'); q = q.in('id', meta.ids); }
-  const { data, error } = await q;
+  if (meta) q = q.in('id', meta.ids);
+  return q;
+  };
+  const { data, error } = await readAll(build);
   if (error) return console.error('조회 실패:', error.message);
   const games = LIMIT ? data.slice(0, LIMIT) : data;
   console.log(`대상 ${games.length}개 (스팀 게임만, 스팀 외 게임은 제외)${APPLY ? ' — 이미 처리한 게임 제외' : ''}\n`);

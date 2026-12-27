@@ -82,9 +82,9 @@ export type BarrierKey = '낮음' | '보통' | '높음';
 export const BARRIERS: [BarrierKey, string][] = [['낮음', 'low'], ['보통', 'mid'], ['높음', 'high']];
 
 // 정렬 — 기본값은 요약 바 조건(누구랑·어떻게·뭐 할까)이 하나라도 있으면 잘 맞는 순, 없으면 뜨는 순
-// 화면 버튼은 SORTS 5개. 'recent'(최근 추가순)는 버튼만 없애고 예전 주소(sort=recent)는 계속 읽는다
+// 화면 버튼은 SORTS 6개. 'recent'(최근 추가순)는 게임 목록의 원래 순서(created_at 최신순)
 export type SortKey = 'fit' | 'hot' | 'pop' | 'recent' | 'discount' | 'price';
-export const SORTS: [SortKey, string][] = [['fit', '잘 맞는 순'], ['hot', '뜨는 순'], ['pop', '많이 하는 순'], ['discount', '할인 큰 순'], ['price', '낮은 가격순']];
+export const SORTS: [SortKey, string][] = [['fit', '잘 맞는 순'], ['hot', '뜨는 순'], ['pop', '많이 하는 순'], ['discount', '할인 큰 순'], ['price', '낮은 가격순'], ['recent', '최근 추가순']];
 export type ViewKey = 'row' | 'card'; // 예전 조건 모양 호환용 — 항상 'row', 주소에 싣지 않는다
 
 export type GenreMode = 'all' | 'any'; // 장르를 여러 개 골랐을 때: all = 고른 장르를 모두 가진 게임, any = 하나라도 가진 게임
@@ -131,7 +131,7 @@ const isHow = (v: string | null): v is HowKey => !!v && HOWS.some((h) => h.key =
 const isGenre = (v: string): v is GenreKey => GENRES.some((g) => g.key === v);
 const isOpt = (v: string): v is OptKey => OPTS.some((o) => o.key === v);
 const isNet = (v: string): v is NetKey => NETS.some(([k]) => k === v);
-const isSort = (v: string | null): v is SortKey => v === 'recent' || SORTS.some(([k]) => k === v);
+const isSort = (v: string | null): v is SortKey => SORTS.some(([k]) => k === v);
 const uniq = <T,>(a: T[]) => [...new Set(a)];
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 

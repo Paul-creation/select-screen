@@ -12,6 +12,7 @@ import { processHeatBatches } from './lib/itad-heat-batch.mjs';
 import { onlyIds } from './lib/only-ids.mjs';
 import { kstWeekday } from './lib/backfill-targets.mjs';
 import { isHeatTarget, hotIds, HOT_TOP_N, loadMissing, saveMissing } from './lib/heat-targets.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -24,12 +25,12 @@ const LOW_BATCH = 100; // historylow 한 번에 보내는 게임 수
 async function main() {
   if (!process.env.ITAD_API_KEY) return console.error('.env.local에 ITAD_API_KEY가 없어요');
 
-  const { data: allGames, error } = await onlyIds(supabase
+  const { data: allGames, error } = await readAll(() => onlyIds(supabase
     .from('games')
     .select('id, name, steam_appid, itad_id, metascore, heat_rank')
     .eq('hidden', false)
     .eq('release_status', 'released')
-    .not('steam_appid', 'is', null));
+    .not('steam_appid', 'is', null)));
   if (error) return console.error(`❌ 게임 목록을 못 불러옴: ${error.message}`);
 
   const weekday = kstWeekday();

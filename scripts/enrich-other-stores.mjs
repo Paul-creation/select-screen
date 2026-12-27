@@ -2,6 +2,7 @@
 // 스팀이 아닌 게임(에픽·블리자드·라이엇)만 데이터 채우기
 import { createClient } from '@supabase/supabase-js';
 import { refreshCategory } from './lib/category.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -68,10 +69,10 @@ async function searchIgdb(query, token) {
 }
 
 async function main() {
-  const { data: games, error } = await supabase
+  const { data: games, error } = await readAll(() => supabase
     .from('games')
     .select('id, name, source, external_id, tags, genres, themes, min_players, max_players, difficulty, category, developer, publisher, critic_score').eq('hidden', false)
-    .is('steam_appid', null);
+    .is('steam_appid', null));
   if (error) return console.error('조회 실패:', error.message);
 
   console.log(`스팀 외 게임 ${games.length}개 처리 시작\n`);

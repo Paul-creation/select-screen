@@ -106,3 +106,25 @@ test('대전 숫자뿐인데 다른 문장에 협동이 있으면 대기', () =>
   assert.equal(run('The full campaign can also be experienced in co-op.', 'Take the fight online in competitive 16-player battles.').reason, 'also-coop');
   assert.equal(run('Competitive 8-player matches.').status, 'fill');
 });
+
+test('인원 고정 표현: 딱 그 인원', () => {
+  for (const [text, n] of [
+    ['This game requires exactly three players.', 3],
+    ['You need exactly three.', 3],
+    ['Work together as a 3-player co-op team of monkeys.', 3],
+    ['It can only be played with two people—no more, no less.', 2],
+    ['A story for three players, no more, no less.', 3],
+    ['This is a two-player only adventure.', 2],
+    ['Designed only for 2 players.', 2],
+  ]) {
+    const r = extractPlayers([text]);
+    assert.equal(r.status, 'fill', text);
+    assert.equal(r.max, n, text);
+    assert.equal(r.fixed, true, text);
+  }
+});
+
+test('고정이 아닌 말: 시간·개수의 exactly, 범위·up to, 4인 이상 co-op', () => {
+  assert.equal(extractPlayers(['You have exactly 3 minutes to escape.']).status, 'none');
+  for (const text of ['A 1-4 player co-op game.', 'Up to 3-player co-op.', 'A 4-player co-op shooter.']) assert.equal(extractPlayers([text]).fixed, false, text);
+});

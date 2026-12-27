@@ -2,6 +2,7 @@
 // 에픽(무료/할인 프로모션 피드 + 독점작) · 블리자드 · 라이엇 게임 가져오기
 // 실행: node --env-file=.env.local scripts/import-other-stores.mjs
 import { createClient } from '@supabase/supabase-js';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -172,9 +173,9 @@ async function fetchIgdbWideImage(name, token) {
 // 4) 저장 — 이미 있는 게임(이름 일치)은 platform만 합치고, 없으면 새로 추가
 // ─────────────────────────────────────────────
 async function main() {
-  const { data: existing, error } = await supabase
+  const { data: existing, error } = await readAll(() => supabase
     .from('games')
-    .select('id, name, platform, source, external_id, store_url');
+    .select('id, name, platform, source, external_id, store_url'));
   if (error) {
     console.error('기존 게임 조회 실패:', error.message);
     return;

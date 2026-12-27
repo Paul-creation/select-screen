@@ -5,6 +5,7 @@
 //       node --env-file=.env.local scripts/find-non-games.mjs --hide     (찾은 것을 games.hidden = true로 숨김, --all과 같이 써도 됨. 행·기록은 지우지 않음)
 import { createClient } from '@supabase/supabase-js';
 import { isNonGame } from './lib/non-game.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const HIDE = process.argv.includes('--hide');
@@ -13,9 +14,11 @@ const RECENT_DAYS = 14;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 매주 갱신에서는 새로 들어온 게임만 보면 충분하다. 전체를 다시 보려면 --all
-let query = supabase.from('games').select('id, name, steam_appid').not('steam_appid', 'is', null);
-if (!ALL) query = query.gte('created_at', new Date(Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000).toISOString());
-const { data: games, error: loadError } = await query;
+const build = () => {
+  const query = supabase.from('games').select('id, name, steam_appid').not('steam_appid', 'is', null);
+  return ALL ? query : query.gte('created_at', new Date(Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000).toISOString());
+};
+const { data: games, error: loadError } = await readAll(build);
 if (loadError) {
   console.error(`❌ 게임 목록을 못 불러옴: ${loadError.message}`);
   process.exit(1);

@@ -7,6 +7,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { onlyIds } from './lib/only-ids.mjs';
 import { steamGet } from './lib/steam.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -51,11 +52,11 @@ async function candidates(game) {
 }
 
 async function main() {
-  const { data: loaded, error } = await onlyIds(supabase
+  const { data: loaded, error } = await readAll(() => onlyIds(supabase
     .from('games')
     .select('id, name, steam_appid, cover_image_url, card_image_url').eq('hidden', false)
     .not('steam_appid', 'is', null)
-    .filter('card_image_url', RETRY ? 'not.is' : 'is', null));
+    .filter('card_image_url', RETRY ? 'not.is' : 'is', null)));
   if (error) return console.error('조회 실패:', error.message);
   // --retry-fallback: 대신 넣은 값(표지와 같은 주소)만 대상
   const games = RETRY ? loaded.filter((g) => g.card_image_url === g.cover_image_url) : loaded;

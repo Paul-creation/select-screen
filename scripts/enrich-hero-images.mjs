@@ -6,6 +6,7 @@
 // - --retry-fallback은 지금 값이 카드·표지 이미지와 같은(=대신 넣은) 게임만 바꿈. 다른 곳에서 넣은 이미지는 건드리지 않음
 import { createClient } from '@supabase/supabase-js';
 import { onlyIds } from './lib/only-ids.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const RETRY = process.argv.includes('--retry-fallback');
@@ -45,12 +46,14 @@ async function candidates(g) {
   return [...new Set(list)];
 }
 
-let query = supabase
+const build = () => {
+  const query = supabase
   .from('games')
   .select('id, name, steam_appid, card_image_url, cover_image_url, hero_image_url').eq('hidden', false)
   .not('steam_appid', 'is', null);
-query = RETRY ? query.not('hero_image_url', 'is', null).not('hero_image_url', 'like', '%library_hero%') : query.is('hero_image_url', null);
-const { data: loaded, error } = await onlyIds(query);
+  return onlyIds(RETRY ? query.not('hero_image_url', 'is', null).not('hero_image_url', 'like', '%library_hero%') : query.is('hero_image_url', null));
+};
+const { data: loaded, error } = await readAll(build);
 if (error) { console.error('조회 실패:', error.message); process.exit(1); }
 // --retry-fallback: 대신 넣은 값(카드·표지와 같은 주소)만 대상
 const games = RETRY ? loaded.filter((g) => g.hero_image_url === g.card_image_url || g.hero_image_url === g.cover_image_url) : loaded;

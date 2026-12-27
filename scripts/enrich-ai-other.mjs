@@ -3,6 +3,7 @@
 // 실행: node --env-file=.env.local scripts/enrich-ai-other.mjs   (--force: 이미 채운 게임도 다시)
 import { createClient } from '@supabase/supabase-js';
 import { PLAYSTYLE_RULE, filterActivities } from './lib/playstyle-guard.mjs';
+import { readAll } from './lib/read-all.mjs';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -100,10 +101,10 @@ function clean(ai, game) {
 async function main() {
   if (!process.env.ANTHROPIC_API_KEY) return console.error('.env.local에 ANTHROPIC_API_KEY가 없어요');
 
-  const { data: games, error } = await supabase
+  const { data: games, error } = await readAll(() => supabase
     .from('games')
     .select('id, name, source, description, korean_support, release_date, min_spec, recommended_spec, storage_gb, solo_playable, solo_mode, recommended_players, server_type, multiplayer_host, has_ending, ending_note, story_length, activities, has_local_coop, steam_categories, ai_enriched_at').eq('hidden', false)
-    .is('steam_appid', null);
+    .is('steam_appid', null));
   if (error) return console.error('조회 실패:', error.message);
 
   const targets = FORCE ? games : games.filter((g) => !g.ai_enriched_at && (!g.korean_support || !g.min_spec || !g.server_type));
