@@ -7,6 +7,7 @@ import { getOwnedAppids, getSessionUserId } from '../../lib/user';
 import { loadTagTree, displayTags } from '../../lib/tagTree';
 import { makeAbCtx, makeKwMatcher } from '../../lib/abCtx';
 import { badgesFor } from '../../lib/abSearch';
+import { isComingSoon } from '../../lib/release';
 import { gameName } from '../../lib/gameName';
 import { parsePickInput } from '../../lib/aiPick/moods';
 import { pickCacheKey, CACHE_HOURS } from '../../lib/aiPick/cacheKey';
@@ -34,6 +35,7 @@ type Card = {
   id: string; name: string; steam_appid: string | number | null; cover_image_url: string | null; card_image_url: string | null;
   price_final: number | null; price_discount: number | null; price_original: number | null; is_free: boolean; price_type: string | null;
   reason: string; badges: string[]; staff?: true;
+  review_summary?: string | null; review_percent?: number | null; review_total?: number | null; // 출시 예정은 칸을 싣지 않는다
 };
 type Payload = { picks: Card[]; fallback: boolean; ownedExcluded: boolean; widened: boolean };
 
@@ -184,6 +186,7 @@ export async function POST(req: NextRequest) {
       is_free: g.is_free === true, price_type: g.price_type ?? null,
       reason: p.reason, badges: badgesFor(g, q, ctx, 4).filter((b) => b.ok).map((b) => b.text),
       ...(isStaff ? { staff: true as const } : {}),
+      ...(isComingSoon(g) ? {} : { review_summary: g.review_summary ?? null, review_percent: g.review_percent ?? null, review_total: g.review_total ?? null }),
     };
   });
   const payload: Payload = { picks, fallback: chosen.fallback, ownedExcluded: !!owned, widened: win.widened };

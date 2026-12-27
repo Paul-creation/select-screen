@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import Link from 'next/link';
 import AbSearch from '../ab/AbSearch';
 import GameLink from '../../GameLink';
+import ReviewRating from '../../ReviewRating';
+import { hasReviewFields } from '../../../lib/reviewGrade';
 import { EMPTY_QUERY, HOWS, GENRES, queryHref, type AbQuery } from '../../../lib/abSearch';
 import { MOODS, MOOD_FIND, hasPickConditions, isMoodFree, type MoodKey, type PickGenre, type PickHow } from '../../../lib/aiPick/moods';
 import { PICK_PARAM, clearPick, loadPick, newPickId, rememberLast, savePick, withPickParam } from '../../../lib/aiPick/pickSession';
@@ -22,6 +24,7 @@ type Card = {
   id: string; name: string; steam_appid: string | number | null; cover_image_url: string | null; card_image_url: string | null;
   price_final: number | null; price_discount: number | null; price_original: number | null; is_free: boolean; price_type: string | null;
   reason: string; badges: string[]; staff?: boolean; // staff: 운영진 추천(1번 자리 고정)
+  review_summary?: string | null; review_percent?: number | null; review_total?: number | null; // 예전 결과에는 칸이 없다
 };
 type Result = { picks: Card[]; fallback: boolean; ownedExcluded: boolean; logId: string | null };
 type Phase = 'closed' | 'ask' | 'loading' | 'result' | 'error';
@@ -374,7 +377,10 @@ export default function AiPickBar({ games }: { games: any[] | null }) { // eslin
                             </>
                           )}
                           <span className="ap-img"><CardImage c={c} />{c.staff ? <span className="ap-num is-staff" aria-hidden="true">★</span> : <span className="ap-num">{i + 1}</span>}</span>
-                          <span className="ap-name">{c.name}</span>
+                          <span className="ap-title-block">
+                            <span className="ap-name">{c.name}</span>
+                            {hasReviewFields(c) && <ReviewRating summary={c.review_summary ?? null} percent={c.review_percent ?? null} total={c.review_total ?? null} />}
+                          </span>
                           <span className="ap-reason">“{c.reason}”</span>
                           {c.staff && <span className="ap-staff-by">— select screen 팀이 직접 해보고 골랐어요</span>}
                           {(c.badges.length > 0 || pcs) && (

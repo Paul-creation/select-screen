@@ -2,6 +2,7 @@
 
 import GameLink from '../GameLink';
 import FindPoster from './FindPoster';
+import ReviewRating from '../ReviewRating';
 import { badgesFor, type AbCtx, type AbQuery } from '../../lib/abSearch';
 import { getPriceInfo, PRICE_TYPE_LABEL } from '../../lib/price';
 import { playersText } from '../../lib/players';
@@ -37,11 +38,6 @@ const MINI = Array.from({ length: 12 }, (_, i) => ({
 
 function Brackets() {
   return <span className="fd-brk" aria-hidden="true"><i className="tl" /><i className="tr" /><i className="bl" /><i className="br" /></span>;
-}
-
-// 인원 · 평가 — "1~4인 · 평가 95%"
-function metaOf(g: Game) {
-  return [playersText(g).replace('-', '~'), g.review_percent ? `평가 ${g.review_percent}%` : ''].filter(Boolean).join(' · ');
 }
 
 // 이유 배지 — ✓ 최대 3개, ⚠ 최대 1개
@@ -117,7 +113,8 @@ export function FindGameCard({ g, rank, variant, env, role = null, showRank = fa
   // 세일 기간의 25개 게임만 한마디(winter)가 있다 — 서리 덮개는 이때만, 소개 줄은 한마디가 DB 소개를 대신한다
   const winter = night ? winterComment(g.steam_appid) : null;
   const blurb: string | null = winter ?? g.blurb ?? null;
-  const meta = metaOf(g);
+  const players = playersText(g).replace('-', '~');
+  const soon = isComingSoon(g);
   const price = getPriceInfo(g);
   const all = total && n != null ? peopleTotal(g, price?.final, n) : null;
   return (
@@ -130,10 +127,22 @@ export function FindGameCard({ g, rank, variant, env, role = null, showRank = fa
         {winter && <FrostOverlay text={winter} />}
       </span>
       <div className="fd-body">
-        <div className="fd-namerow">
-          {showRank && <b className="fd-rank" aria-label={`${rank}위`}>{rank}</b>}
-          <GameLink href={`/games/${g.id}`} className="fd-name">{gameName(g)}</GameLink>
-          {meta && <span className="fd-meta">{meta}</span>}
+        <div className="fd-head">
+          <div className="fd-namerow">
+            {showRank && <b className="fd-rank" aria-label={`${rank}위`}>{rank}</b>}
+            <GameLink href={`/games/${g.id}`} className="fd-name">{gameName(g)}</GameLink>
+          </div>
+          {(!soon || players) && (
+            <div className="fd-info">
+              {/* 이름 링크가 덮은 카드 위로 올려야 말풍선이 뜬다 — 누르면 똑같이 상세로, 탭 순서에는 넣지 않는다 */}
+              {!soon && (
+                <GameLink href={`/games/${g.id}`} className="fd-rating" tabIndex={-1}>
+                  <ReviewRating summary={g.review_summary} percent={g.review_percent} total={g.review_total} />
+                </GameLink>
+              )}
+              {players && <span className="fd-meta">{players}</span>}
+            </div>
+          )}
         </div>
         {blurb && <p className={!night ? 'fd-blurb' : winter ? 'fd-tc' : 'fd-tc is-plain'}>{blurb}</p>}
         <Why g={g} q={q} ctx={ctx} tour={tour} />

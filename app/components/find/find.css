@@ -126,7 +126,12 @@
 .fd-name::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .fd-name:focus-visible { outline: none; }
 .fd-gc:has(.fd-name:focus-visible) { outline: 3px solid var(--brand-ink); outline-offset: 6px; border-radius: 4px; }
-.fd-meta { font-size: 14px; color: var(--ink-nav); }
+.fd-head { display: flex; flex-direction: column; gap: 6px; }
+.fd-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+.fd-rating { position: relative; z-index: 2; text-decoration: none; }
+.fd-rating:hover { z-index: 4; }
+.fd-meta { font-size: 14px; line-height: 1.4; color: var(--ink-nav); }
+.fd-rating + .fd-meta::before { content: "·"; margin-right: 6px; }
 .fd-blurb { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 1.45; color: var(--ink-nav); }
 .fd-why { display: flex; gap: 6px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
 .fd-why li { padding: 5px 9px; font-size: 13px; font-weight: 700; color: var(--brand-ink); background: color-mix(in srgb, var(--brand) 14%, transparent); border-radius: 4px; }

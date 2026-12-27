@@ -1765,8 +1765,11 @@ a.auth-pop-item { display: flex; align-items: center; text-decoration: none; }
 .rating-main.is-positive { color: var(--review); }
 .rating-main.is-negative { color: var(--down); }
 .rating-main.is-mixed { color: var(--text-muted); }
-.rating.is-sm { flex-shrink: 0; }
-.rating.is-sm .rating-main { font-size: var(--fs-s); }
+/* 카드의 평가 한 줄(ReviewRating sm) — 말풍선은 호버가 되는 기기에서만 */
+.rv { position: relative; display: inline-block; font-size: 14px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.rv.is-none { font-weight: 500; color: var(--ink-muted); }
+.rv-tip { display: none; position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 5; width: max-content; padding: 8px 12px; font-size: 13px; font-weight: 500; color: #17212F; background: #DCE9FF; border-radius: 6px; pointer-events: none; }
+@media (hover: hover) { .rv:hover > .rv-tip { display: block; } }
 .rating.is-lg { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
 .rating.is-lg .rating-main { font-size: var(--fs-xxl); }
 .rating.is-lg .rating-pct { font-size: 26px; font-weight: 900; letter-spacing: -0.02em; }
