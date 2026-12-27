@@ -16,7 +16,7 @@ export default function SiteFooter() {
           <Link href="/my-pc">내 PC</Link>
           <Link href="/community">커뮤니티</Link> {/* 350px 이하에서는 헤더에서 빠짐 */}
           <Link href="/terms">이용약관</Link>
-          <Link href="/privacy">개인정보처리방침</Link>
+          <Link href="/privacy" className="site-footer-privacy">개인정보처리방침 <span className="site-footer-upcoming">개정 예정</span></Link>
           <a href={`mailto:${CONTACT_EMAIL}`}>문의</a>
         </nav>
         <p>{SITE_NAME}은 Valve 및 각 게임사와 관련 없는 비공식 사이트입니다. Steam은 Valve Corporation의 상표이며, 게임 이미지와 데이터의 권리는 각 권리자에게 있습니다.</p>

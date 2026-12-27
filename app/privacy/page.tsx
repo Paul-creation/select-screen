@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import BackLink from '../components/BackLink';
+import UpcomingChanges from './UpcomingChanges';
 import { SITE_NAME, OPERATOR_NAME, CONTACT_EMAIL, CONTACT_TEXT } from '../lib/site';
 import '../brand-tokens.css';
 import '../mono-page.css';
@@ -31,6 +32,8 @@ export default function PrivacyPage() {
           {SITE_NAME}(이하 &lsquo;사이트&rsquo;)는 회원가입 없이 이용하는 서비스로, 이름·전화번호·이메일 같은 신원 정보를 받지 않아요.
           게시판·투표·의견 보내기·AI 기능을 쓸 때, 그리고 원하는 분만 쓰는 Steam 로그인에 꼭 필요한 최소한의 정보만 아래처럼 처리해요. 「개인정보 보호법」에 따라 이 방침을 공개합니다.
         </p>
+
+        <UpcomingChanges />
 
         <h2 className="cm-h2">1. 처리하는 정보와 목적</h2>
         <div className="legal-table-wrap">

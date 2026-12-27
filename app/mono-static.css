@@ -8,3 +8,6 @@
 .mn-inner .legal-table th { background: var(--mn-surface); }
 .mn-inner :is(.status-card) { background: var(--mn-surface); border-color: var(--mn-line); }
 .mn-inner .status-desc { color: var(--mn-fg); } /* 원래 하드코딩 회색 */
+/* 개인정보처리방침 "개정 예정" 안내 */
+.mn-inner .legal-upcoming { margin: 16px 0 32px; padding: 4px 16px 8px; border: 1px solid var(--brand); border-radius: 8px; }
+.mn-inner .legal-upcoming h3 { margin: 20px 0 8px; font-size: 16px; font-weight: 700; color: var(--ink); }
