@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-12-27 (main a7854cf)
+기준: 2026-12-27 (main 18eff00)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,7 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
-- 12/27: feat/steam-grade (프리뷰 확인 대기, 아직 머지 전) — /find 카드와 "알아서 골라줘" 결과의 평가 표기를 "매우 긍정적 93%" 하나로(등급 색, 14px, ReviewRating sm + reviewGrade.reviewLabel). 등급이나 %가 없으면 "Steam 평가 없음", 출시 예정은 자리 없음, 호버 기기에서만 리뷰 수 말풍선, /api/pick 카드에 review_summary·percent·total(예전 캐시 결과는 줄 숨김). build·test 791개 통과
+- 12/27: feat/steam-grade — /find 카드와 "알아서 골라줘" 결과의 평가 표기를 "매우 긍정적 93%" 하나로(등급 색, 14px, ReviewRating sm + reviewGrade.reviewLabel). 등급이나 %가 없으면 "Steam 평가 없음", 출시 예정은 자리 없음, 호버 기기에서만 리뷰 수 말풍선, /api/pick 카드에 review_summary·percent·total(예전 캐시 결과는 줄 숨김). build·test 791개 통과, 머지됨
 - 12/27: feat/pot-exclude — 우리 팟 이름 제외 목록(EXCLUDED_APPIDS)에 Potato Please(켜두는 앱)와 본편이 혼자이고 협동이 없는 ACE COMBAT 7·XCOM: Enemy Unknown·Catherine Classic·ZERO Sievert·DOOM Eternal·팀파이트 매니저 추가. ZERO Sievert는 DB has_online_coop=true로 저장돼 있음(확인 필요). 협동이 곁다리인 나머지(ELDEN RING 등)는 그대로. build·test 786개 통과
 - 12/27: feat/pot-pick — "우리 팟" 추천 로직만 추가(app/lib/pot/potPick.ts 순수 함수, 아직 어느 화면·API에서도 안 씀). 아무도 안 가진 게임 중 new(12개월 이내·리뷰 500~5,000·긍정 90%+, 5명 이상 85%+)와 famous(리뷰 5,000 초과·85%+)를 번갈아, 2명 이상은 온라인 협동이나 PvP 필수, 진입장벽 '높음'·메인 제외·gogh·Bongo Cat 제외, 인원 상한은 peopleFit MAX_CAP과 같음, 최대 인원이 n에 가까울수록 앞에. build·test 786개 통과
 - 12/27: fix/players-and-weekly — ① 인원 점검 도구 scripts/check-players.mjs(스팀 영어 소개문 vs DB, AI 안 씀, --sql로 고칠 SQL 한 줄. 첫 점검 확실히 틀림 22건 SQL 실행 완료, 애매 127). BOMBANANA 2~4의 원인은 예전 enrich-fallback의 협동=2~4 추정(10/19에 고침). ② bulk-import가 4주 연속 0개였던 원인(appreviews 302 → 후보마다 210초 재시도)을 고쳐 리뷰를 GetItems에서 받음, 판매 순위 수집 상한 200→50. ③ 매일·매주 단계의 games 전체 조회를 scripts/lib/read-all.mjs로(Max rows 2,000, 게임 1,907). ④ 협동 신작 기준 45일·리뷰 50+·긍정 70%+·VR 필수 제외. ⑤ 매주 마지막 weekly-summary가 추가·실패·못 본 수와 그 주 게임의 인원 어긋남을 Actions·디스코드에. ⑥ /find '최근 추가순' 버튼 복귀. build·test 768개, security-check ✅158 ❌0. 다음 매주 실행(1/1)에서 새 수집·요약 확인 필요
