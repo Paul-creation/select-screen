@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { guestHash, newCode, newGuestToken, recapWindow } from './potRules.ts';
 import { createPot, deletePot, leave, pick, react, saveRecap, saveSeat, viewPot } from './potService.ts';
-import { isGuestOnly } from '../../../scripts/lib/guest-pots.mjs';
+import { isGuestOnly, isPurgeTarget } from '../../../scripts/lib/guest-pots.mjs';
 
 const same = (a, b) => a.user_id === b.user_id && a.guest_hash === b.guest_hash;
 
@@ -223,9 +223,14 @@ test('만들기·참가는 IP별 횟수 제한, 이름은 12자·금칙어 검�
   await assert.rejects(createPot(deps, guest(), 'same', seat()), code('rate_limited'));
 });
 
-test('1년 지난 팟 중 지울 것은 손님만 있는 팟', () => {
-  assert.ok(isGuestOnly({ creator_user_id: null, pot_members: [{ user_id: null }] }));
+test('지울 팟: 로그인한 사람이 아무도 없고 마지막 활동이 1년 넘음', () => {
+  const guests = { creator_user_id: null, pot_members: [{ user_id: null }] };
+  assert.ok(isGuestOnly(guests));
   assert.ok(isGuestOnly({ creator_user_id: null, pot_members: [] }));
   assert.ok(!isGuestOnly({ creator_user_id: 'u', pot_members: [] }));
   assert.ok(!isGuestOnly({ creator_user_id: null, pot_members: [{ user_id: null }, { user_id: 'u' }] }));
+  const cutoff = '2026-01-01T00:00:00.000Z';
+  assert.ok(isPurgeTarget({ ...guests, last_active_at: '2025-12-31T23:59:59+00:00' }, cutoff));
+  assert.ok(!isPurgeTarget({ ...guests, last_active_at: '2026-01-01T00:00:01+00:00' }, cutoff));
+  assert.ok(!isPurgeTarget({ creator_user_id: 'u', pot_members: [], last_active_at: '2000-01-01T00:00:00Z' }, cutoff));
 });
