@@ -10,10 +10,18 @@ export const FAMOUS_MIN_PERCENT = 85;
 // 인원별 친구끼리 최대 인원 상한 (5는 5명 이상, 1명은 상한 없음) — peopleFit.ts의 MAX_CAP과 같은 값 (potPick.test.mjs가 확인)
 export const MAX_CAP: Record<number, number> = { 2: 4, 3: 6, 4: 8, 5: 16 };
 export const BLOCKED_BARRIER = '높음'; // games.entry_barrier: '낮음' | '보통' | '높음' | null(통과)
-// 켜두는 앱에 가까워 이름으로 뺀 게임 (steam_appid)
+// 이름으로 뺀 게임 (steam_appid)
 export const EXCLUDED_APPIDS: readonly number[] = [
   3213850, // gogh: Focus with Your Avatar
   3419430, // Bongo Cat
+  5266240, // Potato Please
+  // 본편이 혼자이고 친구와 협동이 없는 게임
+  502500, // ACE COMBAT 7
+  200510, // XCOM: Enemy Unknown
+  893180, // Catherine Classic
+  1782120, // ZERO Sievert
+  782330, // DOOM Eternal
+  1372810, // 팀파이트 매니저
 ];
 // 순서 섞기 가중치: 최대 인원이 n과 같음 / n+1 / 나머지
 export const WEIGHT_EXACT = 3;

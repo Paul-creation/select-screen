@@ -96,7 +96,7 @@ test('2명 이상: 혼자 중심(story)이어도 온라인 협동이 되면 통�
 });
 
 test('이름으로 정한 제외 목록 (appid)', () => {
-  assert.deepEqual([...EXCLUDED_APPIDS], [3213850, 3419430]);
+  assert.deepEqual([...EXCLUDED_APPIDS], [3213850, 3419430, 5266240, 502500, 200510, 893180, 1782120, 782330, 1372810]);
   assert.deepEqual(ids(run([game('ok'), game('gogh', { steam_appid: '3213850' }), game('cat', { steam_appid: 3419430 })])), ['ok']);
 });
 
