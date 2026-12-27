@@ -209,6 +209,33 @@ async function checkFindStatsDb() {
     : bad(`${T} 마이그레이션에 RLS·revoke 문구가 없음`, 'enable row level security; revoke all ... from anon, authenticated; 추가');
 }
 
+// 우리 팟 표: 브라우저 키(anon)로 읽기·쓰기·함수 실행 차단, 라우트는 공통 처리(Origin 확인·쿠키로만 신원 확인)를 거침
+async function checkPotDb() {
+  const migration = 'supabase/migrations/20261227090000_pots.sql';
+  if (!fs.existsSync(migration)) return;
+  const routes = execSync('git ls-files -co --exclude-standard app/api/pots').toString().trim().split('\n').filter(Boolean);
+  const unsafe = routes.filter((f) => {
+    const src = read(f);
+    return !/handle\(req/.test(src) || (src.match(/export (async )?function (POST|PUT|DELETE|PATCH)/g)?.length ?? 0) > (src.match(/write: true/g)?.length ?? 0);
+  });
+  routes.length && !unsafe.length ? ok('우리 팟 라우트가 모두 공통 처리를 거치고 쓰기는 Origin 확인') : bad(`우리 팟 라우트 확인 필요: ${unsafe.join(', ') || '라우트 없음'}`);
+  const sql = read(migration);
+  const tables = ['pots', 'pot_members', 'pot_reactions', 'pot_offers', 'pot_recaps', 'pot_rate_hits'];
+  tables.every((t) => sql.includes(`alter table public.${t} enable row level security`)) && /revoke all on public\.pots,.*from anon, authenticated/.test(sql)
+    ? ok('우리 팟 마이그레이션에 RLS 켜기·anon·authenticated 권한 회수가 있음') : bad('우리 팟 마이그레이션에 RLS·revoke 문구가 없음');
+  const probe = await anon.from('pots').select('id').limit(1);
+  if (probe.error?.code === '42P01' || /does not exist|schema cache/i.test(probe.error?.message || '')) return note(`pots 표 없음 — ${migration} 실행 전`);
+  for (const t of tables) {
+    const r = await anon.from(t).select('*').limit(1);
+    r.error?.code === '42501' ? ok(`브라우저 키(anon)로 ${t} 읽기 차단됨`) : bad(`브라우저 키(anon)로 ${t}를 읽을 수 있음!`, `revoke all on public.${t} from anon, authenticated; 실행`);
+    // 빈 행이라 권한이 열려 있어도 not null에 걸려 저장되지 않는다
+    const w = await anon.from(t).insert({});
+    w.error?.code === '42501' ? ok(`브라우저 키(anon)로 ${t} 쓰기 차단됨`) : bad(`브라우저 키(anon)로 ${t} 쓰기 권한이 있음`, `revoke all on public.${t} from anon, authenticated; 실행`);
+  }
+  const rpc = await anon.rpc('pot_rate_hit', { p_ip_hash: 'x', p_kind: 'create', p_limit: 0 });
+  rpc.error?.code === '42501' ? ok('브라우저 키(anon)로 pot_rate_hit 실행 차단됨') : bad('브라우저 키(anon)로 pot_rate_hit를 실행할 수 있음');
+}
+
 // 보유 게임·nonce 표: 브라우저 키로 읽기·쓰기·교체 함수 실행 모두 차단
 async function checkOwnedDb() {
   for (const [table, col, row] of [
@@ -372,6 +399,7 @@ async function checkDb() {
   await checkCuratorQueueDb();
   await checkOutboundDb();
   await checkFindStatsDb();
+  await checkPotDb();
   await checkActivityReportsDb();
   await checkCuratorsDb();
   await checkStreamerDb();

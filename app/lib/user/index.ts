@@ -29,6 +29,14 @@ export async function getSessionUser(req: NextRequest): Promise<PublicUser | nul
   return (data as PublicUser | null) ?? null;
 }
 
+// 여러 명의 공개 정보 (우리 팟 참가자 표시용) — 이름·사진만
+export async function getPublicUsers(ids: string[]): Promise<Map<string, { name: string | null; avatarUrl: string | null }>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await db.from('users').select(PUBLIC_USER).in('id', ids);
+  if (error) throw new Error(`users 조회 실패: ${error.message}`);
+  return new Map((data as PublicUser[]).map((u) => [u.id, { name: u.persona_name, avatarUrl: u.avatar_url }]));
+}
+
 // 스팀 로그인 성공 → users upsert. 프로필(닉네임·아바타)은 가져왔을 때만 갱신하고, 못 가져왔으면 기존 값을 그대로 둔다
 export async function upsertSteamUser(steamId: string, profile: SteamProfile | null): Promise<string | null> {
   const row: Record<string, unknown> = { steam_id: steamId, last_login_at: new Date().toISOString() };
