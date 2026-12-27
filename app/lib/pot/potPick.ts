@@ -38,7 +38,6 @@ export type PotGame = {
   entry_barrier?: string | null;
   has_online_coop?: boolean | null;
   has_pvp?: boolean | null;
-  solo_mode?: string | null;
 };
 
 export type PotInput<T extends PotGame> = {
@@ -94,7 +93,7 @@ function playable(g: PotGame, n: number) {
   if (g.hidden || g.home_excluded || g.merged_into || g.release_status !== 'released') return false;
   if (g.entry_barrier === BLOCKED_BARRIER) return false;
   if (g.steam_appid != null && EXCLUDED_APPIDS.includes(Number(g.steam_appid))) return false;
-  if (n >= 2 && ((g.has_online_coop !== true && g.has_pvp !== true) || g.solo_mode === 'story')) return false;
+  if (n >= 2 && g.has_online_coop !== true && g.has_pvp !== true) return false;
   const max = friendsMax(g);
   if (!max || n < (g.min_players || 1) || n > max) return false;
   return n < 2 || max <= MAX_CAP[Math.min(n, 5)];

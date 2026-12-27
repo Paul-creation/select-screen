@@ -8,7 +8,7 @@ const TODAY = '2026-12-27';
 const game = (id, extra = {}) => ({
   id, steam_appid: null, min_players: 1, max_players: 8, party_max: null, release_status: 'released',
   release_date: '2026-06-01', review_total: 1000, review_positive_percent: 95, hidden: false,
-  home_excluded: false, merged_into: null, entry_barrier: '낮음', has_online_coop: true, has_pvp: false, solo_mode: 'possible', ...extra,
+  home_excluded: false, merged_into: null, entry_barrier: '낮음', has_online_coop: true, has_pvp: false, ...extra,
 });
 const famous = (id, extra = {}) => game(id, { review_total: 9000, release_date: '2015-01-01', ...extra });
 const run = (games, extra = {}) => potPick({ games, n: 4, ownedLists: [[1], [2], [3], [4]], today: TODAY, seed: 's', ...extra });
@@ -91,10 +91,8 @@ test('2명 이상: 온라인 협동도 PvP도 아니면 빠진다', () => {
   assert.deepEqual(ids(run(games, { n: 1 })), ['neither', 'pvp', 'unknown']);
 });
 
-test('2명 이상: solo_mode story는 빠진다', () => {
-  const games = [game('story', { max_players: 4, solo_mode: 'story' }), game('none', { max_players: 4, solo_mode: 'none' }), game('empty', { max_players: 4, solo_mode: null })];
-  assert.deepEqual(ids(run(games, { n: 2 })), ['empty', 'none']);
-  assert.deepEqual(ids(run(games, { n: 1 })), ['empty', 'none', 'story']);
+test('2명 이상: 혼자 중심(story)이어도 온라인 협동이 되면 통과한다', () => {
+  assert.deepEqual(ids(run([game('story', { max_players: 4, solo_mode: 'story', has_online_coop: true })], { n: 2 })), ['story']);
 });
 
 test('이름으로 정한 제외 목록 (appid)', () => {
