@@ -16,7 +16,7 @@
 ## 머지
 - 머지는 /merge <브랜치> 절차를 따른다.
 - UI가 바뀌는 브랜치: 사용자가 프리뷰를 확인하고 지시할 때만 머지한다.
-- 스크립트·CI·문서만 바뀌는 브랜치: build와 test가 통과하면 바로 머지해도 된다. 단, workflow 실행 시간·DB 쓰기·알림에 영향이 있으면 보고하고 기다린다.
+- 스크립트·CI·문서만 바뀌는 브랜치(noah/ 브랜치는 제외): build와 test가 통과하면 바로 머지해도 된다. 단, workflow 실행 시간·DB 쓰기·알림에 영향이 있으면 보고하고 기다린다.
 
 ## DB
 - 읽기는 서비스 키로 해도 된다.
@@ -57,7 +57,7 @@
 - 노아(GitHub NoahDyKim)의 세션은 scripts/insta/, data/insta/, docs/insta/, public/insta/ 안에서 자유롭게 수정한다. 바뀐 파일이 전부 이 경로 안이면 "세션과 브랜치"·"머지"의 기능 브랜치 규칙과 달리 main에 직접 머지·푸시해도 된다.
 - 이 경로 밖 파일이 하나라도 바뀌면 insta/* 브랜치로 푸시만 하고 Paul에게 넘긴다. 머지하지 않는다.
 - 노아는 DB 쓰기·마이그레이션·Vercel 설정·비밀값(Codespaces secrets 포함) 변경을 하지 않는다.
-- 인스타용 DB 데이터(curator_game_queue 등)가 필요하면 SQL을 한 줄로 만들어 노아가 Supabase SQL 에디터에 직접 넣는다. Claude가 실행하지 않는다.
+- 인스타용 DB 데이터(curator_game_queue 등)가 필요하면 SQL을 한 줄로 만들어 Paul에게 전달한다. Supabase 입력은 Paul만 한다. Claude가 실행하지 않는다.
 - 노아의 Codespace 준비물: .devcontainer/, .env.example 인스타 섹션, scripts/insta/requirements.txt, docs/insta/README.md. 자산(crack 클립·효과음·BGM)은 git에 없고 Google Drive에서 받는다.
 
 ## 보안 점검
@@ -97,7 +97,7 @@
 위의 기존 규칙이 우선한다. 이 섹션은 기존 규칙이 허락하는 범위 안에서만 적용한다.
 
 - lint: 전체 에러 수가 main보다 늘지 않았으면 그냥 진행하고 숫자만 보고한다. 바꾼 파일에 새 에러가 생겼으면 고친다.
-- 문서·스크립트·테스트만 바뀐 브랜치: build와 test가 통과하면 main에 바로 머지하고 푸시한다. 단, workflow 실행 시간·DB 쓰기·알림에 영향이 있으면 보고하고 기다린다.
+- 문서·스크립트·테스트만 바뀐 브랜치(noah/ 브랜치는 제외): build와 test가 통과하면 main에 바로 머지하고 푸시한다. 단, workflow 실행 시간·DB 쓰기·알림에 영향이 있으면 보고하고 기다린다.
 - 화면(UI)이 바뀐 브랜치: Paul이 프리뷰를 보고 "머지"라고 할 때까지 머지하지 않는다.
 - 머지한 다음: /merge 절차대로 worktree와 로컬·원격 브랜치를 지운다. docs/STATUS.md를 갱신한다.
 - 이미 알려진 경고(security-check의 max_players=1, 미동의 큐레이터 생략 등)는 다시 보고하지 않는다. 새로 생긴 경고만 보고한다.

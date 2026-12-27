@@ -70,8 +70,8 @@ scripts/insta/copy/trash-island.json의 훅 문구를 "친구랑 쓰레기 분�
 예시 3 — DB에 없는 데이터가 필요할 때
 
 ```
-이 게임이 curator_game_queue에 들어 있어야 하는데 없어. 직접 쓰지 말고 내가 Supabase SQL 에디터에 넣을 SQL을
-한 줄로 만들어줘(주석 없이). 넣은 뒤 pick.mjs로 조회되는지 확인하는 명령도 같이 알려줘.
+이 게임이 curator_game_queue에 들어 있어야 하는데 없어. 직접 쓰지 말고 Paul에게 전달할 SQL을
+한 줄로 만들어줘(주석 없이). Supabase 입력은 Paul만 해. Paul이 넣은 뒤 pick.mjs로 조회되는지 확인하는 명령도 같이 알려줘.
 ```
 
 ## 5. 하지 않는 것
