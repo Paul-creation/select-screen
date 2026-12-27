@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2026-12-27 (main 6f4b839)
+기준: 2026-12-27 (main a1c97a3)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 12/27: docs/claude-collab-fix — 인스타용 데이터도 Supabase 입력은 Paul만(CLAUDE.md·docs/insta/README.md), noah/ 브랜치는 문서·스크립트 자동 머지에서 제외. build·test 791개 통과, 머지됨
 - 12/27: docs/claude-collab — CLAUDE.md에 "같이 개발하기 (Paul·노아)" 규칙 추가(작업당 브랜치 하나, 노아 개발 브랜치는 noah/ + PR, 머지·DB 쓰기·설정은 Paul만). build·test 791개 통과, 머지됨
 - 12/27: docs/privacy-pot — 개인정보처리방침 위쪽에 "개정 예정" 안내(우리 팟·스팀 하이라이트, 2027-01-04 시행), 푸터 링크 옆 "개정 예정". 현재 본문은 그대로, 날짜는 app/lib/privacyNotice.ts. build·test 791개 통과, 머지됨
 - 12/27: feat/steam-grade — /find 카드와 "알아서 골라줘" 결과의 평가 표기를 "매우 긍정적 93%" 하나로(등급 색, 14px, ReviewRating sm + reviewGrade.reviewLabel). 등급이나 %가 없으면 "Steam 평가 없음", 출시 예정은 자리 없음, 호버 기기에서만 리뷰 수 말풍선, /api/pick 카드에 review_summary·percent·total(예전 캐시 결과는 줄 숨김). build·test 791개 통과, 머지됨
