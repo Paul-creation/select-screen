@@ -1,7 +1,7 @@
 // scripts/bulk-import.mjs
 // 스팀 새 게임 수집 — 한국 최고 판매 순위에서 새 게임을 찾아 넣음 (매주 갱신 첫 단계)
 // 실행: node --env-file=.env.local scripts/bulk-import.mjs                                       (미리보기 — 넣을 게임만 출력, DB는 안 건드림. --dry-run을 붙여도 같음)
-//       node --env-file=.env.local scripts/bulk-import.mjs --apply                               (판매 순위에서 새 게임 최대 200개 추가 — 매주 갱신이 쓰는 방식)
+//       node --env-file=.env.local scripts/bulk-import.mjs --apply                               (판매 순위에서 새 게임 최대 50개 추가 — 매주 갱신이 쓰는 방식)
 //       node --env-file=.env.local scripts/bulk-import.mjs --appids data/meta/must-have.json         (꼭 넣을 게임 목록만 미리보기)
 //       node --env-file=.env.local scripts/bulk-import.mjs --appids data/meta/must-have.json --apply (꼭 넣을 게임 목록만 추가)
 // - 기준(두 방식 같음): 이미 있는 게임·판매 중단 목록 제외, 스팀 종류가 game, 성인·프로그램 장르 제외, 리뷰 1,000개 이상·긍정 65% 이상
@@ -48,7 +48,7 @@ const CURATOR = !!CURATOR_FILE;
 const STATS = process.argv.includes('--stats') ? process.argv[process.argv.indexOf('--stats') + 1] : LIST_FILE ? null : 'bulk';
 
 
-const MAX_NEW_GAMES = 200;
+const MAX_NEW_GAMES = 50;
 const MAX_PAGES = 40; // 판매 순위 50개씩 — 후보를 먼저 다 모아 시간 초과로 못 본 수를 셈
 // run-steps 단계 시간 제한(45분) 전에 스스로 멈춤. --minutes N으로 짧게 (미리보기 확인용)
 const TIME_BUDGET_MS = (process.argv.includes('--minutes') ? Number(process.argv[process.argv.indexOf('--minutes') + 1]) || 40 : 40) * 60 * 1000;
