@@ -18,6 +18,26 @@ export function pickWindow(rankedIds: string[], excludeIds: Iterable<string>, si
   return { ids: rankedIds.filter((id) => !ex.has(id)), widened: rankedIds.length > size };
 }
 
+// AI에게 줄 후보 — 통과한 신작(freshIds, 점수 순)이 min개 이상이면 신작만(최대 size개).
+// 모자라면 신작은 전부 넣고 결과에 반드시 들어가게(required) 한 뒤, 남는 자리만 나머지에서 pickWindow로 채운다
+export function freshWindow(rankedIds: string[], freshIds: string[], excludeIds: Iterable<string>, min = PICK_COUNT, size = WINDOW): { ids: string[]; required: string[]; widened: boolean } {
+  const ex = new Set(excludeIds);
+  const fresh = freshIds.filter((id) => !ex.has(id));
+  if (fresh.length >= min) return { ids: fresh.slice(0, size), required: [], widened: false };
+  const isFresh = new Set(fresh);
+  const rest = pickWindow(rankedIds.filter((id) => !isFresh.has(id)), ex, size, min - fresh.length);
+  return { ids: [...fresh, ...rest.ids.slice(0, size - fresh.length)], required: fresh, widened: rest.widened };
+}
+
+// 400 오류의 종류 — 문구는 분류에만 쓰고 저장·로그에 남기지 않는다
+export function apiFailReason(status: number, message: unknown): FallbackWhy {
+  if (status !== 400) return `api_${status}`;
+  const m = typeof message === 'string' ? message : '';
+  if (/credit balance/i.test(m)) return 'api_400_credit';
+  if (/usage limits?|spend(ing)? limit/i.test(m)) return 'api_400_limit';
+  return 'api_400_other';
+}
+
 // 응답 글자에서 JSON 한 덩어리를 꺼낸다 — 코드 블록·앞뒤 설명이 붙어 와도 첫 { 부터 짝이 맞는 } 까지. 못 읽으면 null
 export function parseAiJson(text: string | null | undefined): unknown {
   if (!text) return null;
@@ -46,7 +66,7 @@ export function trimReason(r: string): string {
 }
 
 // 검증 — 정확히 3개, 전부 후보 안, 중복 없음, 이유가 비어 있지 않음 (40자 초과는 잘라서 통과). 하나라도 틀리면 null
-export function validatePicks(parsed: unknown, candidateIds: ReadonlySet<string>, count = PICK_COUNT): Pick[] | null {
+export function validatePicks(parsed: unknown, candidateIds: ReadonlySet<string>, count = PICK_COUNT, required: readonly string[] = []): Pick[] | null {
   const picks = (parsed as { picks?: unknown } | null)?.picks;
   if (!Array.isArray(picks) || picks.length !== count) return null;
   const seen = new Set<string>();
@@ -61,6 +81,7 @@ export function validatePicks(parsed: unknown, candidateIds: ReadonlySet<string>
     seen.add(id);
     out.push({ id, reason: trimReason(r) });
   }
+  if (required.some((id) => !seen.has(id))) return null; // 반드시 넣을 신작을 뺐다
   return out;
 }
 
@@ -98,6 +119,7 @@ export async function choosePicks<T extends FactGame & { id: string }>(
   n: number | null,
   timeoutMs = AI_TIMEOUT_MS,
   count = PICK_COUNT, // 고를 개수
+  required: readonly string[] = [], // 결과에 반드시 있어야 하는 id (candidates 맨 앞에 두어 fallback에도 먼저 나온다)
 ): Promise<{ picks: Pick[]; fallback: boolean; why?: FallbackWhy }> {
   const fallback = (why: FallbackWhy) => ({ picks: fallbackPicks(candidates, n, count), fallback: true as const, why });
   if (candidates.length < count) return fallback('few'); // 개수를 못 채우면 AI를 부르지 않는다
@@ -112,7 +134,7 @@ export async function choosePicks<T extends FactGame & { id: string }>(
     if (typeof res !== 'string') return fallback(res.fail);
     const parsed = parseAiJson(res);
     if (parsed == null) return fallback('parse');
-    const picks = validatePicks(parsed, new Set(candidates.map((c) => c.id)), count);
+    const picks = validatePicks(parsed, new Set(candidates.map((c) => c.id)), count, required);
     return picks ? { picks, fallback: false } : fallback('validate');
   } catch {
     return fallback('error');

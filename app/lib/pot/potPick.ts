@@ -107,13 +107,31 @@ function playable(g: PotGame, n: number) {
   return n < 2 || max <= MAX_CAP[Math.min(n, 5)];
 }
 
-function kindOf(g: PotGame, n: number, today: string, newSince: string): PotKind | null {
+type FreshGame = {
+  release_date?: string | null;
+  review_total?: number | null;
+  review_positive_percent?: number | null;
+  review_percent?: number | null; // 게임 목록(gameIndex)은 긍정 비율을 이 이름으로 싣는다
+  entry_barrier?: string | null;
+  steam_appid?: string | number | null;
+};
+
+// 안 유명한 신작 — "알아서 골라줘"도 같은 기준을 쓴다. 인원을 모르면(null) BIG_PARTY 미만의 기준
+export function isFreshRelease(g: FreshGame, n: number | null, today: string): boolean {
+  if (g.entry_barrier === BLOCKED_BARRIER) return false;
+  if (g.steam_appid != null && EXCLUDED_APPIDS.includes(Number(g.steam_appid))) return false;
+  const total = g.review_total ?? 0;
+  const date = g.release_date?.slice(0, 10);
+  if (total < NEW_MIN_REVIEWS || total > NEW_MAX_REVIEWS) return false;
+  if (!date || date < monthsBefore(today, NEW_WITHIN_MONTHS) || date > today) return false;
+  return (g.review_positive_percent ?? g.review_percent ?? 0) >= (n != null && n >= BIG_PARTY ? NEW_MIN_PERCENT_BIG : NEW_MIN_PERCENT);
+}
+
+function kindOf(g: PotGame, n: number, today: string): PotKind | null {
   const total = g.review_total ?? 0;
   const percent = g.review_positive_percent ?? 0;
   if (total > NEW_MAX_REVIEWS) return percent >= FAMOUS_MIN_PERCENT ? 'famous' : null;
-  const date = g.release_date?.slice(0, 10);
-  if (!date || date < newSince || date > today || total < NEW_MIN_REVIEWS) return null;
-  return percent >= (n >= BIG_PARTY ? NEW_MIN_PERCENT_BIG : NEW_MIN_PERCENT) ? 'new' : null;
+  return isFreshRelease(g, n, today) ? 'new' : null;
 }
 
 export function potPick<T extends PotGame>({ games, n, ownedLists, rejectedIds = [], shownIds = [], today, seed }: PotInput<T>): PotResult<T> {
@@ -121,13 +139,12 @@ export function potPick<T extends PotGame>({ games, n, ownedLists, rejectedIds =
   // 목록 자체가 n보다 적게 들어온 사람도 모르는 사람으로 센다
   const ownedUnknownCount = ownedLists.filter((list) => !list?.length).length + Math.max(0, n - ownedLists.length);
   const skip = new Set([...rejectedIds, ...shownIds]);
-  const newSince = monthsBefore(today, NEW_WITHIN_MONTHS);
 
   const buckets: Record<PotKind, T[]> = { new: [], famous: [] };
   for (const g of games) {
     if (skip.has(g.id) || !playable(g, n)) continue;
     if (g.steam_appid != null && owned.has(Number(g.steam_appid))) continue;
-    const kind = kindOf(g, n, today, newSince);
+    const kind = kindOf(g, n, today);
     if (kind) buckets[kind].push(g);
   }
 

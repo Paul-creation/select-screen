@@ -41,6 +41,7 @@ export function conditionText(i: Pick<PickInput, 'n' | 'how' | 'g' | 'mood'>): s
   return bits.length ? bits.join(' / ') : '조건 없음';
 }
 
-export function userPrompt(i: Pick<PickInput, 'n' | 'how' | 'g' | 'mood'>, lines: string[]): string {
-  return `조건: ${conditionText(i)}\n\n후보 ${lines.length}개:\n${lines.join('\n')}`;
+export function userPrompt(i: Pick<PickInput, 'n' | 'how' | 'g' | 'mood'>, lines: string[], required: string[] = []): string {
+  const must = required.length ? `\n반드시 고를 id: ${required.join(', ')}` : '';
+  return `조건: ${conditionText(i)}${must}\n\n후보 ${lines.length}개:\n${lines.join('\n')}`;
 }

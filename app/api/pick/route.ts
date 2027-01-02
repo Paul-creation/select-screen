@@ -6,18 +6,20 @@ import { getIp, ipHash, checkGlobalAiCap, recordAiCall } from '../../lib/aiGuard
 import { getOwnedAppids, getSessionUserId } from '../../lib/user';
 import { loadTagTree, displayTags } from '../../lib/tagTree';
 import { makeAbCtx, makeKwMatcher } from '../../lib/abCtx';
-import { badgesFor } from '../../lib/abSearch';
 import { isComingSoon } from '../../lib/release';
 import { gameName } from '../../lib/gameName';
 import { parsePickInput } from '../../lib/aiPick/moods';
 import { pickCacheKey, CACHE_HOURS } from '../../lib/aiPick/cacheKey';
-import { filterByInput, inputToQuery, rankCandidates } from '../../lib/aiPick/candidates';
+import { filterByInput, inputToQuery, matchesMood, rankCandidates } from '../../lib/aiPick/candidates';
 import { gameLine, systemPrompt, userPrompt } from '../../lib/aiPick/prompt';
 import { BATCH, loadGames, poolIds } from '../../lib/aiPick/loadCandidates';
-import { AI_TIMEOUT_MS, PICK_COUNT, WINDOW, choosePicks, pickWindow, type AiFail } from '../../lib/aiPick/validate';
+import { AI_TIMEOUT_MS, PICK_COUNT, apiFailReason, choosePicks, freshWindow, type AiFail } from '../../lib/aiPick/validate';
+import { isFreshRelease } from '../../lib/pot/potPick';
+import { badgesFor, kstDay } from '../../lib/abSearch';
 import { resolveStaffPick, withStaffFirst, type StaffPickRow } from '../../lib/aiPick/staffPick';
 
 // "알아서 골라줘" — DB가 후보를 거르고(/find와 같은 판정·점수), AI(Haiku)는 그중 3개를 골라 이유만 쓴다. 검증에 실패하면 점수 상위 3개 + 기본 문구(fallback)
+// 안 유명한 신작(potPick.isFreshRelease)이 자리만큼 있으면 후보를 신작으로만, 모자라면 있는 신작은 결과에 반드시 넣는다 (validate.freshWindow)
 // 조건이 맞는 운영진 추천(staff_picks)이 있으면 1번 자리에 고정하고 AI는 나머지 2개만 고른다 (staffPick.ts)
 // ANTHROPIC_API_KEY는 서버에서만 읽고 코드·로그·오류 메시지 어디에도 내보내지 않는다. 프롬프트 전문·IP 원문은 저장하지 않는다
 export const dynamic = 'force-dynamic';
@@ -145,7 +147,10 @@ export async function POST(req: NextRequest) {
   const { tree, owned, ctx, ranked } = data;
   const byId = new Map(ranked.map((g) => [g.id, g]));
   const aiCount = staff ? PICK_COUNT - 1 : PICK_COUNT; // 운영진 추천이 한 자리를 차지한다
-  const win = pickWindow(ranked.map((g) => g.id), staff ? [...exclude, staff.game.id] : exclude, WINDOW, aiCount); // 추천한 게임은 AI 후보에서 뺀다
+  // 분위기를 풀고 채운 목록(ranked)에서도 신작은 분위기에 맞는 것만
+  const today = kstDay();
+  const freshIds = ranked.filter((g) => matchesMood(g, input.mood, ctx) && isFreshRelease(g, input.n, today)).map((g) => g.id);
+  const win = freshWindow(ranked.map((g) => g.id), freshIds, staff ? [...exclude, staff.game.id] : exclude, aiCount); // 추천한 게임은 AI 후보에서 뺀다
   const candidates = win.ids.map((id) => byId.get(id)!);
 
   // 4) AI — 후보 중 3개(운영진 추천이 있으면 2개) 고르기. 8초 안에 못 받거나 검증에 실패하면 fallback
@@ -158,7 +163,7 @@ export async function POST(req: NextRequest) {
     try {
       const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 0 });
       const msg = await client.messages.create(
-        { model: MODEL, max_tokens: 600, thinking: { type: 'disabled' }, system: systemPrompt(count), messages: [{ role: 'user', content: userPrompt(input, lines) }] },
+        { model: MODEL, max_tokens: 600, thinking: { type: 'disabled' }, system: systemPrompt(count), messages: [{ role: 'user', content: userPrompt(input, lines, win.required) }] },
         { signal, timeout: AI_TIMEOUT_MS },
       );
       if (msg.stop_reason === 'max_tokens') return { fail: 'truncated' }; // 답이 잘려 JSON이 닫히지 않는다
@@ -168,11 +173,11 @@ export async function POST(req: NextRequest) {
       const status = (e as { status?: number })?.status;
       const name = (e as Error)?.name;
       console.error('알아서 골라줘 AI 호출 실패:', status ?? name); // 키가 들어갈 수 있는 메시지는 남기지 않는다
-      if (status) return { fail: `api_${status}` };
+      if (status) return { fail: apiFailReason(status, (e as Error).message) };
       return { fail: name === 'APIConnectionTimeoutError' || name === 'APIUserAbortError' ? 'timeout' : 'api_unknown' };
     }
   };
-  const chosen = await choosePicks(callAi, candidates, input.n, AI_TIMEOUT_MS, aiCount);
+  const chosen = await choosePicks(callAi, candidates, input.n, AI_TIMEOUT_MS, aiCount, win.required);
   if (chosen.fallback) console.warn('알아서 골라줘 fallback:', chosen.why); // 이유 종류만 남긴다 (응답 내용·프롬프트는 남기지 않음)
 
   // 5) 응답 — 가격·이미지·✓ 조건은 DB 값에서
