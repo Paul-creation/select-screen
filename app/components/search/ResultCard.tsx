@@ -13,6 +13,7 @@ import { barrierLabel } from '../../lib/cardInfo';
 import { gameName } from '../../lib/gameName';
 import { isComingSoon, hasDemo, comingSoonLabel } from '../../lib/release';
 import { storeLink } from '../../lib/storeLink';
+import { COMPARE_ENABLED } from '../../lib/compareFlag';
 
 // 검색 결과 카드 한 장 — 카드 보기는 메인과 같은 통일 카드(home/GameCard)로 그린다. 여기서 직접 그리는 건 행 보기와 compact뿐
 // compare를 넘기면 가격 줄 오른쪽에 "+ 비교" 버튼이 붙는다 (검색 결과만)
@@ -80,7 +81,7 @@ export default function ResultCard({ game, tree, isTop10 = false, eager = false,
             </>
           ) : null}
         </span>
-        {compare && (
+        {COMPARE_ENABLED && compare && (
           <button
             type="button"
             className={`compare-btn${isSelected ? ' on' : ''}`}

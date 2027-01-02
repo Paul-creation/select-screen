@@ -5,6 +5,7 @@ import { SITE_NAME, SITE_META_DESCRIPTION, SITE_DESCRIPTION, OPERATOR_NAME, CONT
 import '../brand-tokens.css';
 import '../mono-page.css';
 import '../mono-static.css';
+import { COMPARE_ENABLED } from '../lib/compareFlag';
 
 export const metadata: Metadata = {
   title: '사이트 소개',
@@ -28,7 +29,7 @@ export default function AboutPage() {
           <li><strong>인원으로 찾기</strong> — 지금 모인 친구 수로 같이 할 수 있는 게임만 골라 봐요.</li>
           <li><strong>난이도·분위기 비교</strong> — 협동인지 대전인지, 처음 하는 친구도 할 만한지 한눈에 봐요.</li>
           <li><strong>가격·할인 확인</strong> — 지금 가격, 할인율, 역대 최저가와 비교해 살 때인지 알려줘요.</li>
-          <li><strong>게임 비교</strong> — 후보 게임 2~3개를 나란히 놓고 인원·가격·상황별 추천을 비교해요.</li>
+          {COMPARE_ENABLED && <li><strong>게임 비교</strong> — 후보 게임 2~3개를 나란히 놓고 인원·가격·상황별 추천을 비교해요.</li>}
           <li><strong>커뮤니티</strong> — 회원가입 없이 같이 할 사람을 찾거나 게임 이야기를 나눠요.</li>
         </ul>
 

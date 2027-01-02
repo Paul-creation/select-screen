@@ -3,6 +3,7 @@ import { db } from '../../lib/community';
 import { postHints, playersLink, compareLink, SALE_LINK, UUID } from '../../lib/postLinks';
 import { selectGames } from '../../lib/visibleGames';
 import { gameName } from '../../lib/gameName';
+import { COMPARE_ENABLED } from '../../lib/compareFlag';
 
 // 글 본문 아래 "이 글과 관련된 정보" — 저장된 관련 게임 + 글자에서 찾은 인원·비교·할인 링크. 보여줄 게 없으면 아무것도 안 그림
 // related_game_ids는 따로 읽는다 (마이그레이션 전이라 칸이 없어도 글 화면은 그대로 뜨게)
@@ -18,7 +19,7 @@ export default async function PostRelatedCard({ postId, title, body, pickedGameI
 
   const hints = postHints(`${title}\n${body}`);
   const shownGames = games.filter((g) => g.id !== pickedGameId); // 직접 고른 게임은 위에 이미 링크가 있음
-  const canCompare = games.length >= 2 || (hints.vs && games.length >= 1);
+  const canCompare = COMPARE_ENABLED && (games.length >= 2 || (hints.vs && games.length >= 1));
 
   if (!shownGames.length && !hints.players.length && !canCompare && !hints.sale) return null;
 

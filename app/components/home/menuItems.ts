@@ -1,10 +1,12 @@
+import { COMPARE_ENABLED } from '../../lib/compareFlag';
+
 // 헤더 메뉴 목록 — 데스크톱 가로 메뉴(HeaderMenu)와 모바일 드로어(MobileNav)가 같이 쓴다
 export type MenuItem = { href: string; label: string; desktopOnly?: boolean; wideOnly?: boolean; narrowHide?: boolean; hidden?: boolean };
 
 // hidden: 헤더·모바일 드로어에서 숨김 (페이지·라우트는 그대로)
 const ALL_MENU: MenuItem[] = [
   { href: '/', label: '홈', desktopOnly: true },
-  { href: '/compare', label: '비교', hidden: true },
+  { href: '/compare', label: '비교', hidden: !COMPARE_ENABLED },
   { href: '/my-pc', label: '내 PC', wideOnly: true },
   { href: '/wishlist', label: '찜목록' },
   { href: '/community', label: '커뮤니티', hidden: true },

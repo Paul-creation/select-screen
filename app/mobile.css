@@ -158,7 +158,7 @@
   html body .dx-buybar-now { font-family: var(--font-num); font-size: 20px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
   html body .dx-buybar-compare { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 48px; width: 48px; height: 48px; margin-left: auto; padding: 0; color: var(--ink); background: transparent; border: 1px solid var(--line-strong); border-radius: 8px; cursor: pointer; }
   html body .dx-buybar-buy { flex: 0 0 auto; display: inline-flex; align-items: center; height: 48px; padding: 0 18px; font-size: 15px; font-weight: 700; color: var(--on-brand); background: var(--brand); border-radius: 8px; white-space: nowrap; }
-  html body .dx-buybar-price + .dx-buybar-buy { margin-left: auto; }
+  html body .dx-buybar-price + .dx-buybar-buy { flex: 1 1 0; min-width: 0; justify-content: center; } /* 비교 버튼이 없으면(lib/compareFlag) 구매 버튼이 남은 자리를 쓴다 */
   html body:has(.dx-buybar) .ctray { bottom: calc(86px + env(safe-area-inset-bottom)); }
   html body:has(.dx-buybar) .site-footer.mn { padding-bottom: 108px; }
 

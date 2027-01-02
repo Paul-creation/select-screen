@@ -12,11 +12,12 @@ import { peopleTotal } from '../../lib/peopleTotal';
 import { ROLE_LABEL, type RoleKey, type Strip } from '../../lib/findRank';
 import { stripTitle } from '../../lib/findText';
 import { winterComment } from '../../lib/winterSale';
+import { COMPARE_ENABLED } from '../../lib/compareFlag';
 
 // /find 결과 카드 — 시안: docs/design/FindWinter.dc.html. 이미지는 전부 가로 460:215
 //   main(1등, 큰 카드) · side(2·3등) · grid(4등부터, 데스크톱 3열·태블릿 2열·휴대폰 1열). 역할이 없는 정렬은 1등부터 전부 grid
 // 호버 브래킷(.fd-brk)은 평소엔 숨기고 호버·포커스 때만 카드 네 모서리에 띄운다. 세일 기간(night)에는 브래킷 대신 카드가 살짝 올라가며 테두리 색이 바뀌고, WINTER_GAMES의 25개 게임만 메인 카드와 같은 서리·눈이 덮이며 한마디가 뜬다(나머지는 표지가 그대로)
-// 이름 링크가 카드 전체로 늘어난다(::after) — 버튼(+ 비교)은 그 위에 있어서 따로 눌린다
+// 이름 링크가 카드 전체로 늘어난다(::after) — 버튼(+ 비교, lib/compareFlag가 켜졌을 때)은 그 위에 있어서 따로 눌린다
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 게임 칸은 목록(gameIndex)과 같은 느슨한 모양
 type Game = any;
 
@@ -151,7 +152,7 @@ export function FindGameCard({ g, rank, variant, env, role = null, showRank = fa
             <Price g={g} />
             {all && <span className="fd-all">{all.word} 다 사면 ₩{all.total.toLocaleString('ko-KR')}</span>}
           </span>
-          <Compare g={g} picked={picked.includes(g.id)} onCompare={onCompare} />
+          {COMPARE_ENABLED && <Compare g={g} picked={picked.includes(g.id)} onCompare={onCompare} />}
         </div>
       </div>
     </li>

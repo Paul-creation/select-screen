@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { MAX_COMPARE } from '../lib/compareRule';
 import { readPick, writePick, useComparePick } from '../lib/compareStore';
 import { useState } from 'react';
+import { COMPARE_ENABLED } from '../lib/compareFlag';
 
 // 상세 가격 카드 "비교에 담기" 토글 — 비교함(app/lib/compareStore)에 이 게임을 넣고 빼며, 이동 없이 버튼 아래에 안내
 // 담으면 오른쪽 아래 비교함 알약이 살짝 튀어 오름. 담긴 상태에서 다시 누르면 빠지고 기본 상태(배너 없음)로 돌아간다
@@ -13,6 +14,7 @@ export default function AddToCompare({ gameId, name, thumb, compact = false }: {
   const { ids } = useComparePick();
   const [full, setFull] = useState(false);
   const added = ids.includes(gameId);
+  if (!COMPARE_ENABLED) return null;
 
   const toggle = () => {
     const now = readPick();

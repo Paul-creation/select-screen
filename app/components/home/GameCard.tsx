@@ -21,6 +21,7 @@ import type { StreamerRef } from '../../lib/streamerTheme';
 import { gameName } from '../../lib/gameName';
 import { isComingSoon, hasDemo, comingSoonLabel } from '../../lib/release';
 import { storeLink } from '../../lib/storeLink';
+import { COMPARE_ENABLED } from '../../lib/compareFlag';
 
 // games.trend_badge 저장값 → 이미지 위 배지 글자 (app/lib/trending.ts BADGE_KEY와 같은 짝)
 const TREND_LABEL: Record<string, string> = { new: '신작', rising_old: '다시 뜨는 중', rising_recent: '요즘 뜨는 중' };
@@ -122,7 +123,7 @@ export default function GameCard({ game, badge, tree = null, isTop10 = false, on
               </>
             ) : null}
           </span>
-          {compare && (
+          {COMPARE_ENABLED && compare && (
             <button
               type="button"
               className={`compare-btn${isPicked ? ' on' : ''}`}

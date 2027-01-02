@@ -26,6 +26,7 @@ import { useFindStats } from '../../lib/useFindStats';
 import { gameName } from '../../lib/gameName';
 import '../home/ab/ab.css';
 import './find.css';
+import { COMPARE_ENABLED } from '../../lib/compareFlag';
 
 // 통합 /find — 시안: docs/design/FindWinter.dc.html. 위쪽 제목(조건 문장)·결과 수·검색창(누구랑·어떻게·뭐 할까 + 다시 찾기) → 1~3등 카드 → 가로 필터 칩 + 정렬 → 4등부터 격자
 // 모든 조건은 주소 쿼리 하나(lib/abSearch AbQuery)가 들고 있고, 검색창과 필터는 같은 값을 본다 — 필터에서 인원을 바꾸면 검색창 "누구랑"도 바뀐다
@@ -200,7 +201,7 @@ export default function FindPage({ winterOn = false }: { winterOn?: boolean }) {
                 <button type="button" className="fd-clear" onClick={clearAll}>전체 지우기</button>
               </div>
             )}
-            <p className="fd-toolbar-note" role="status">{compare.notice || `+ 비교로 최대 ${MAX_COMPARE}개까지`}</p>
+            {COMPARE_ENABLED && <p className="fd-toolbar-note" role="status">{compare.notice || `+ 비교로 최대 ${MAX_COMPARE}개까지`}</p>}
 
             {bundleMode && bundles ? (
               <>

@@ -1,6 +1,7 @@
 // 사용 가이드(/guide)와 메인 가이드 링크의 화면 문구 — 문구만 고칠 때는 이 파일만 고친다.
 // 화면에는 데이터·코드로 확인되는 사실만 쓴다. 근거: docs/STATUS.md, app/faq/page.tsx, app/lib/aiGuard.ts, app/lib/compareRule.ts, app/lib/user/*
 // 서버·브라우저 어느 쪽에서든 import할 수 있게 비밀 값·서버 전용 코드를 넣지 않는다.
+import { COMPARE_ENABLED } from './compareFlag';
 
 // Steam 섹션(⑧)과 목차 칩 공개 여부. 로그인 시험(10/11)과 개인정보처리방침 개정(fix/privacy-steam)이 끝나면 true로 바꾼다
 export const GUIDE_SHOW_STEAM = true;
@@ -16,7 +17,7 @@ export const GUIDE_STRIP = {
 
 export const GUIDE_META = {
   title: '사용 가이드',
-  description: 'select screen 사용법을 하고 싶은 일 순서로 정리했어요. 인원으로 게임 찾기, 내 PC 확인, 할인 보기, 비교, 영상, 커뮤니티까지.',
+  description: 'select screen 사용법을 하고 싶은 일 순서로 정리했어요. 인원으로 게임 찾기, 내 PC 확인, 할인 보기, ' + (COMPARE_ENABLED ? '비교, ' : '') + '영상, 커뮤니티까지.',
   ogTitle: '사용 가이드 · select screen',
 };
 
@@ -39,7 +40,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       paragraphs: [
         'select screen은 친구랑 같이 할 게임을 인원, 가격, 할인, 진입장벽으로 비교해 찾는 사이트예요.',
         '메인에서 인원을 고르면 그 인원이 함께할 수 있는 게임이 나와요. 마음에 드는 게임은 상세 페이지에서 내 PC 사양과 가격 기록을 확인할 수 있어요.',
-        '찜목록, 내 PC, 비교는 로그인 없이 쓸 수 있어요.',
+        COMPARE_ENABLED ? '찜목록, 내 PC, 비교는 로그인 없이 쓸 수 있어요.' : '찜목록, 내 PC는 로그인 없이 쓸 수 있어요.',
       ],
       actions: [{ label: '4명이서 할 게임 보기', href: '/find?n=4' }],
     }],
@@ -119,7 +120,8 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       },
     ],
   },
-  {
+  // 비교를 숨기면 항목과 목차가 함께 빠진다 (목차는 이 목록에서 만든다)
+  ...(COMPARE_ENABLED ? [{
     id: 'compare',
     tocLabel: '비교',
     title: '고민될 때 비교',
@@ -131,7 +133,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       ],
       actions: [{ label: '비교 시작하기', href: '/compare' }],
     }],
-  },
+  }] : []),
   {
     id: 'videos',
     tocLabel: '영상',

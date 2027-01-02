@@ -7,6 +7,7 @@ import { MAX_COMPARE } from '../lib/compareRule';
 import { readMeta, writePick, useComparePick, type PickMeta } from '../lib/compareStore';
 import GameImage from './GameImage';
 import { gameName } from '../lib/gameName';
+import { COMPARE_ENABLED } from '../lib/compareFlag';
 
 // 모든 페이지 오른쪽 아래 작은 알약 "비교 N/3" (1개 이상 담겼을 때만). 누르면 작은 팝오버:
 // 담긴 게임(썸네일 + 이름 + × 빼기), "비교하기", "모두 비우기". 바깥을 누르거나 Esc면 닫힘
@@ -65,7 +66,7 @@ export default function CompareTray() {
     if (!ids.length) setOpen(false);
   }, [ids.length]);
 
-  if (!ids.length || pathname.startsWith('/compare') || pathname.startsWith('/admin')) return null;
+  if (!COMPARE_ENABLED || !ids.length || pathname.startsWith('/compare') || pathname.startsWith('/admin')) return null;
 
   const remove = (id: string) => writePick(ids.filter((x) => x !== id), { source: 'tray' });
 
