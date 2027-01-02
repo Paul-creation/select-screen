@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2027-01-02 (main cd53302)
+기준: 2027-01-02 (main 0145343)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 1/2: fix/hide-compare — 비교 기능을 화면에서 숨김(상세 담기 버튼·오른쪽 아래 알약·카드 "+ 비교"·가이드 항목·커뮤니티 비교 링크·소개 문구). app/lib/compareFlag.ts의 COMPARE_ENABLED를 true로 바꾸면 돌아옴. /compare 주소·API·DB·통계는 그대로. build·test 806개 통과, 머지됨
 - 1/2: fix/store-link — 상점 이름·링크를 app/lib/storeLink.ts로 모음(상세·카드·할인 목록·비교 챗·출시 캘린더). Rocket League는 에픽, MapleStory·Path of Exile 2·AION 2·MIR4·오버워치는 한국 공식 주소. build·test 796개 통과, 머지됨
 - 1/2: chore/haiku-5-5 — Haiku 5.5로 전환(fill-game-details·fill-description-ko·fill-search-names·enrich-ai-other는 품질 비교 뒤, rewrite-descriptions·verify-server-type은 비교 없이 4.5 유지, 소개 상한 60자). 품질 비교를 하지 않은 스크립트는 직접 돌릴 때 먼저 미리보기로 확인(polite-fun-descriptions는 --apply 없이, review-spec-parse는 DB에 안 씀)
 - 12/27: docs/claude-collab-fix — 인스타용 데이터도 Supabase 입력은 Paul만(CLAUDE.md·docs/insta/README.md), noah/ 브랜치는 문서·스크립트 자동 머지에서 제외. build·test 791개 통과, 머지됨
