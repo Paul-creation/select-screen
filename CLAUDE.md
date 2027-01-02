@@ -32,7 +32,7 @@
 - 스크래치·스크린샷은 /workspaces 아래 레포 밖에 둔다(예: /workspaces/shots).
 
 ## 프리뷰
-- 주소: https://game-info-hub-git-<브랜치>-paul-shin-s-projects.vercel.app (브랜치 이름의 /는 -로)
+- 주소는 추측해서 적지 않는다. GitHub 배포 상태에 실제로 올라온 주소를 확인해서 적는다: `gh api "repos/Paul-creation/select-screen/deployments?sha=<커밋>"`으로 배포 id를 찾고, `repos/Paul-creation/select-screen/deployments/<id>/statuses`의 `environment_url`. 배포가 아직 없거나 실패했으면 그렇게 적는다.
 - 프리뷰(Vercel) 접속·로그인·우회·화면 확인을 하지 않는다(Paul이 직접 본다).
 - 화면 확인은 로컬(next start)에서만 한다: 스크린샷(1440px·375px), 가로 넘침, 수치 확인. 로그인이 필요한 화면은 가짜 주입으로 로컬에서만 확인한다.
 - ISR(revalidate 300) 때문에 데이터를 갱신한 뒤 화면 반영은 5~10분 늦을 수 있다.
