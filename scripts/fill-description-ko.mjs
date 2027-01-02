@@ -19,8 +19,8 @@ const APPLY = process.argv.includes('--apply');
 const RETRY = process.argv.includes('--retry');
 const LIMIT = Number(arg('--limit')) || null;
 const CACHE = 'scripts/.cache/about-en.json';
-const MODEL = 'claude-haiku-5-5';
-const PRICE = { input: 0.1 / 1e6, output: 0.5 / 1e6 };
+const MODEL = 'claude-haiku-4-5-20251001';
+const PRICE = { input: 1 / 1e6, output: 5 / 1e6 };
 const MAX_COST_USD = 1;
 const OUT_TOKENS = 200; // 2~3문장 어림
 const estimateTokens = (t) => { const k = (t.match(/[^\x00-\x7f]/g) || []).length; return Math.ceil((t.length - k) / 4 + k); };
@@ -40,7 +40,7 @@ async function askHaiku(messages, usage) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, thinking: { type: 'disabled' }, max_tokens: 700, system: SYSTEM, messages }),
+    body: JSON.stringify({ model: MODEL, max_tokens: 500, system: SYSTEM, messages }),
     signal: AbortSignal.timeout(60000),
   });
   const json = await res.json();

@@ -31,7 +31,7 @@ const MODEL = 'claude-haiku-5-5';
 const PRICE_IN = 0.1 / 1e6; // 달러/토큰 (Haiku 5.5 입력 $0.10/MTok)
 const PRICE_OUT = 0.5 / 1e6; // 출력 $0.50/MTok
 const MIN_LEN = 40;
-const MAX_LEN = 65; // 해요체는 끝이 조금 길어 60 → 65
+const MAX_LEN = 60;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 예시 5개는 data/intros/top100.json에서 골라 45자 내외로 줄였다 (협동·대전·혼자 기본+협동·멀티 없음·파티 추리)
