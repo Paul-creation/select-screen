@@ -41,8 +41,9 @@ async function ask(g) {
       'anthropic-version': '2023-06-01',
     },
     body: JSON.stringify({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 800,
+      model: 'claude-haiku-5-5',
+      thinking: { type: 'disabled' },
+      max_tokens: 1100,
       tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }],
       messages: [{ role: 'user', content: PROMPT(g) }],
     }),
@@ -69,7 +70,7 @@ async function main() {
     .or('has_online_coop.eq.true,has_pvp.eq.true,multiplayer_host.not.is.null'));
   if (error) return console.error('조회 실패:', error.message);
   const games = data.filter((g) => !cache[g.id]);
-  console.log(`서버 방식이 빈 멀티 게임 ${games.length}개 확인 (약 ${(games.length * 0.04).toFixed(2)}달러)\n`);
+  console.log(`서버 방식이 빈 멀티 게임 ${games.length}개 확인 (약 ${(games.length * 0.03).toFixed(2)}달러)\n`);
 
   const unknown = [];
   const flagDiff = [];

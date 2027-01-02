@@ -27,9 +27,9 @@ const IDS = argAfter('--ids')?.split(',')
   ?? (argAfter('--ids-file') && JSON.parse(readFileSync(argAfter('--ids-file'), 'utf8')).map((r) => (typeof r === 'string' ? r : r.game_id ?? r.id)).filter(Boolean));
 const DRY_RUN = process.argv.includes('--dry-run');
 const LIMIT = (!IDS && Number(process.argv[2])) || 20;
-const MODEL = 'claude-haiku-4-5-20251001';
-const PRICE_IN = 1 / 1e6; // 달러/토큰 (Haiku 4.5 입력 $1/MTok)
-const PRICE_OUT = 5 / 1e6; // 출력 $5/MTok
+const MODEL = 'claude-haiku-5-5';
+const PRICE_IN = 0.1 / 1e6; // 달러/토큰 (Haiku 5.5 입력 $0.10/MTok)
+const PRICE_OUT = 0.5 / 1e6; // 출력 $0.50/MTok
 const MIN_LEN = 40;
 const MAX_LEN = 65; // 해요체는 끝이 조금 길어 60 → 65
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -164,8 +164,8 @@ async function write(game, feedback) {
       'anthropic-version': '2023-06-01',
     },
     body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 600,
+      model: MODEL, thinking: { type: 'disabled' },
+      max_tokens: 800,
       system: STYLE,
       messages: [
         { role: 'user', content: `[게임 정보]\n${gameInfo(game)}` },
@@ -227,7 +227,7 @@ async function main() {
     games = data;
   }
 
-  console.log(`한 줄 소개 ${games.length}개 작성${DRY_RUN ? ' (미리보기 — DB 저장 안 함)' : ''} · 예상 약 $${(games.length * 0.003).toFixed(3)} (다시 쓰기 포함 최대 $${(games.length * 0.006).toFixed(3)})\n`);
+  console.log(`한 줄 소개 ${games.length}개 작성${DRY_RUN ? ' (미리보기 — DB 저장 안 함)' : ''} · 예상 약 $${(games.length * 0.0004).toFixed(3)} (다시 쓰기 포함 최대 $${(games.length * 0.0008).toFixed(3)})\n`);
   const result = { saved: 0, rejected: 0, empty: 0, failed: 0 };
   for (const g of games) {
     try {

@@ -39,7 +39,7 @@ const GROUPS = {
     'check-single-to-multi', // 싱글 전용으로 저장된 게임(숨김 제외)에 멀티·협동이 새로 생겼는지 스팀 GetItems(100개씩 약 9번)로 확인 — DB는 안 고치고 목록만 로그·scripts/.cache/single-to-multi.json에 남김. 고칠 값은 사람이 SQL로 정함 (약 11초)
     'fill-players-from-store --apply', // 최대 인원이 빈 새 게임을 스팀 상점 소개문에서 채움 (숫자가 확실할 때만, 여럿·17명 이상은 scripts/.cache/players-store-pending.json 대기 목록. AI 안 씀, 한 번 본 게임은 다시 안 봄). 칸이 없으면(마이그레이션 전) 실패로 표시
     'link-new-game-tags --apply', // 태그 없는 게임을 태그 나무(game_tags)에 연결 (스팀 태그 투표, AI 안 씀). 새 스팀 태그는 일일 요약에 알림
-    'judge-new-games --apply', // 이번 주 새 게임의 진입장벽·혼자 플레이 단계 (Haiku, 200개 기준 약 $0.1)
+    'judge-new-games --apply', // 이번 주 새 게임의 진입장벽·혼자 플레이 단계 (Haiku, 200개 기준 약 $0.02)
     'import-other-stores',
     'check-delisted',
     'find-non-games',

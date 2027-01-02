@@ -16,8 +16,8 @@ const argAfter = (f) => (process.argv.includes(f) ? process.argv[process.argv.in
 const APPLY = process.argv.includes('--apply');
 const LIMIT = Number(argAfter('--limit')) || 0;
 const CACHE = argAfter('--cache') ?? '/workspaces/shots/fun-polite.json';
-const MODEL = 'claude-haiku-4-5-20251001';
-const PRICE_IN = 1 / 1e6, PRICE_OUT = 5 / 1e6, MAX_COST = 1;
+const MODEL = 'claude-haiku-5-5';
+const PRICE_IN = 0.1 / 1e6, PRICE_OUT = 0.5 / 1e6, MAX_COST = 1;
 const BATCH = 20;
 
 const SYSTEM = `너는 게임 소개 문장의 말투만 바꾸는 교정자다. 입력은 번호가 붙은 한 줄 소개 목록이다.
@@ -59,7 +59,7 @@ async function ask(items, feedback) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 3000, system: SYSTEM, messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify({ model: MODEL, thinking: { type: 'disabled' }, max_tokens: 4000, system: SYSTEM, messages: [{ role: 'user', content: prompt }] }),
   });
   const json = await res.json();
   if (json.error) throw new Error(json.error.message);

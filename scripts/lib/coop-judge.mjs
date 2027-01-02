@@ -40,8 +40,9 @@ JSON으로만 답해. 설명이나 코드블록은 쓰지 마. 고를 게 없으
       'anthropic-version': '2023-06-01',
     },
     body: JSON.stringify({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 300,
+      model: 'claude-haiku-5-5',
+      thinking: { type: 'disabled' },
+      max_tokens: 400,
       messages: [{ role: 'user', content: prompt }],
     }),
   });
@@ -53,5 +54,5 @@ JSON으로만 답해. 설명이나 코드블록은 쓰지 마. 고를 게 없으
   return { keep: [...new Set(keep)].map((n) => list[n - 1]), usage: json.usage || null };
 }
 
-// Haiku 4.5 가격: 입력 $1, 출력 $5 (100만 토큰당)
-export const haikuCost = (u) => (u ? (u.input_tokens || 0) / 1e6 + (u.output_tokens || 0) * 5 / 1e6 : 0);
+// Haiku 5.5 가격: 입력 $0.10, 출력 $0.50 (100만 토큰당)
+export const haikuCost = (u) => (u ? (u.input_tokens || 0) * 0.1 / 1e6 + (u.output_tokens || 0) * 0.5 / 1e6 : 0);

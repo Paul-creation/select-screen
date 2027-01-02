@@ -19,7 +19,7 @@
 // - 혼자 플레이: 스팀 태그에 멀티 관련 태그가 하나도 없으면 AI 없이 story (play-modes.json에서 271개 중 268개 일치, 나머지 3개는 프로그램·보류)
 // - 이미 값이 있는 칸은 덮어쓰지 않음. party_max·session_max는 건드리지 않음
 // - AI: Haiku, 20개씩 묶어 1번 (scripts/는 CLAUDE.md 규칙상 guardedClaudeFetch 예외 — 사이트 하루 AI 상한을 쓰지 않도록 직접 호출)
-//   200개 기준 약 10번 호출, 예상 $0.1 안팎. 누적 $1를 넘으면 멈춤
+//   200개 기준 약 10번 호출, 예상 $0.02 안팎. 누적 $1를 넘으면 멈춤
 //   답은 tool use(record_judgments, lib/judge-batches.mjs의 스키마)로 받아 깨진 JSON을 막음. 실패하면 같은 묶음 1회 재시도 → 반으로 나눠 각각 재시도 → 그래도 실패하면 원문 앞 2,000자를 로그에 남기고 다음 실행으로
 // - 스팀 태그는 link-new-game-tags.mjs가 남긴 scripts/.cache/new-game-steam-tags.json을 쓰고, 없으면 직접 받음
 import fs from 'node:fs';
@@ -45,8 +45,8 @@ const DRY_AI = SAMPLE && EXISTING && !APPLY; // 기존 게임 N개 판단 결과
 const MAX_GAMES = 200;
 const BATCH = 20;
 const MAX_COST_USD = 1;
-const MODEL = 'claude-haiku-4-5-20251001';
-const PRICE = { input: 1 / 1e6, output: 5 / 1e6 }; // Haiku 4.5 ($/토큰)
+const MODEL = 'claude-haiku-5-5';
+const PRICE = { input: 0.1 / 1e6, output: 0.5 / 1e6 }; // Haiku 5.5 ($/토큰)
 const CACHE = 'scripts/.cache/new-game-steam-tags.json';
 const BARRIERS = ['낮음', '보통', '높음'];
 const SOLOS = ['story', 'possible', 'none'];
@@ -104,7 +104,7 @@ async function askHaiku(prompt) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 4000, tools: [JUDGE_TOOL], tool_choice: { type: 'tool', name: JUDGE_TOOL.name }, messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify({ model: MODEL, thinking: { type: 'disabled' }, max_tokens: 5500, tools: [JUDGE_TOOL], tool_choice: { type: 'tool', name: JUDGE_TOOL.name }, messages: [{ role: 'user', content: prompt }] }),
     signal: AbortSignal.timeout(120000),
   });
   const json = await res.json();

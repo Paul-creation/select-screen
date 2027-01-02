@@ -21,8 +21,8 @@ const PRIORITY = arg('--priority', null); // 예: docs/pc-spec-review-priority.c
 const OPINIONS = 'data/pc-spec/review-opinions.json';
 const BATCH = 10;
 const MAX_COST_USD = 1;
-const MODEL = 'claude-haiku-4-5-20251001';
-const PRICE = { input: 1 / 1e6, output: 5 / 1e6 }; // Haiku 4.5 ($/토큰)
+const MODEL = 'claude-haiku-5-5';
+const PRICE = { input: 0.1 / 1e6, output: 0.5 / 1e6 }; // Haiku 5.5 ($/토큰)
 
 const tables = { gpu: JSON.parse(fs.readFileSync('data/pc-spec/gpu-tiers.json', 'utf8')), cpu: JSON.parse(fs.readFileSync('data/pc-spec/cpu-tiers.json', 'utf8')) };
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -63,7 +63,7 @@ async function askHaiku(prompt) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 4000, messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify({ model: MODEL, thinking: { type: 'disabled' }, max_tokens: 5500, messages: [{ role: 'user', content: prompt }] }),
     signal: AbortSignal.timeout(120000),
   });
   const json = await res.json();

@@ -82,7 +82,7 @@ async function handle(req: NextRequest) {
   const res = await guardedClaudeFetch(req.headers, 'curator-import', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY!, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 1500, messages: [{ role: 'user', content: PROMPT(caption) }] }),
+    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 2000, thinking: { type: 'disabled' }, messages: [{ role: 'user', content: PROMPT(caption) }] }),
   });
   if (!res.ok) return NextResponse.json({ error: 'AI 호출에 실패했어요. 잠시 뒤 다시 해 주세요.' }, { status: 502 });
   const ai = await res.json();

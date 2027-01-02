@@ -6,7 +6,7 @@
 //       node --env-file=.env.local scripts/fill-search-names.mjs --all      (영상 대상뿐 아니라 이름이 비어 있는 전체 게임)
 // - 이미 있는 이름은 지우거나 바꾸지 않고, 첫 번째 자리도 그대로 둔 채 뒤에만 덧붙임
 // - 이름이 한국어인 게임은 그 이름이 첫 번째
-// - Haiku에 50개씩 묶어서 물어봄 (50개 기준 약 1센트)
+// - Haiku에 50개씩 묶어서 물어봄 (50개 기준 약 0.2센트)
 import { createClient } from '@supabase/supabase-js';
 import { onlyIds } from './lib/only-ids.mjs';
 import { getCoopTargets } from './lib/coop-targets.mjs';
@@ -45,8 +45,9 @@ ${list}
       'anthropic-version': '2023-06-01',
     },
     body: JSON.stringify({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 4000,
+      model: 'claude-haiku-5-5',
+      thinking: { type: 'disabled' },
+      max_tokens: 5500,
       messages: [{ role: 'user', content: prompt }],
     }),
   });
@@ -56,7 +57,7 @@ ${list}
   if (json.stop_reason === 'max_tokens') throw new Error('답이 중간에 잘림 (max_tokens)');
   const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
   const u = json.usage || {};
-  const cost = (u.input_tokens || 0) / 1e6 + (u.output_tokens || 0) * 5 / 1e6;
+  const cost = (u.input_tokens || 0) * 0.1 / 1e6 + (u.output_tokens || 0) * 0.5 / 1e6;
   totalCost += cost;
   console.log(`Haiku 사용: 입력 ${u.input_tokens} · 출력 ${u.output_tokens} 토큰 (약 $${cost.toFixed(4)})\n`);
   return games.map((g, i) => {
