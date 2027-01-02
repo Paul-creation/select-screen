@@ -1,6 +1,6 @@
 # Select Screen 현재 상황
 
-기준: 2027-01-02 (main 0145343)
+기준: 2027-01-02 (main b7bd4d7)
 
 ## 개요
 - 친구랑 할 게임을 인원·가격·할인·진입장벽·PC 사양으로 비교하는 한국어 사이트
@@ -16,6 +16,7 @@
 - 5시간 한도 80%를 넘으면 큰 작업은 새로 시작하지 않음
 
 ## main 반영 (최근)
+- 1/2: feat/pick-fresh — "알아서 골라줘"를 안 유명한 신작 위주로(potPick.isFreshRelease: 12개월·리뷰 500~5,000·긍정 90%+, 5명 이상 85%+·진입장벽 높음 제외, 2명 이상은 playsTogether로 같이 할 수 있는 게임만). 신작이 자리만큼 있으면 AI 후보를 신작으로만, 모자라면 있는 신작은 결과에 반드시 포함. 400 실패를 api_400_credit·limit·other로 나눠 저장, 일일 요약에 AI 실패 수 한 줄, 캐시 v3. build·test 816개, security-check ✅158 ❌0
 - 1/2: fix/hide-compare — 비교 기능을 화면에서 숨김(상세 담기 버튼·오른쪽 아래 알약·카드 "+ 비교"·가이드 항목·커뮤니티 비교 링크·소개 문구). app/lib/compareFlag.ts의 COMPARE_ENABLED를 true로 바꾸면 돌아옴. /compare 주소·API·DB·통계는 그대로. build·test 806개 통과, 머지됨
 - 1/2: fix/store-link — 상점 이름·링크를 app/lib/storeLink.ts로 모음(상세·카드·할인 목록·비교 챗·출시 캘린더). Rocket League는 에픽, MapleStory·Path of Exile 2·AION 2·MIR4·오버워치는 한국 공식 주소. build·test 796개 통과, 머지됨
 - 1/2: chore/haiku-5-5 — Haiku 5.5로 전환(fill-game-details·fill-description-ko·fill-search-names·enrich-ai-other는 품질 비교 뒤, rewrite-descriptions·verify-server-type은 비교 없이 4.5 유지, 소개 상한 60자). 품질 비교를 하지 않은 스크립트는 직접 돌릴 때 먼저 미리보기로 확인(polite-fun-descriptions는 --apply 없이, review-spec-parse는 DB에 안 씀)
@@ -213,6 +214,7 @@
 - 메인 순서: 이벤트 배너(900px 미만에서는 한 줄 띠) → h1 → 설명 → 검색 → 인원 → 내 PC 바 → 인원별 추천 → 빠른 칩 3개 → 찜 추천 → 지금 뜨는 게임 → 이번주의 게임(h2 제목 + 이번 주 할인 마감 링크) → 스트리머 → 인기 게시물(기준 이상일 때만)
 
 ## 진행 중
+- 머지 후 확인 대기(사용자): feat/pick-fresh — 프로덕션에서 4명+상관없음 추천이 신작인지, 다음 daily 디스코드 요약의 "알아서 골라줘 AI 실패" 줄, api_400_other가 쌓이면 분류 문구 확인
 - SQL 실행 대기(사용자): Blood Strike·NARAKA 숨기기 — update games set hidden = true where steam_appid in ('3199170','1203220') and hidden = false;
 - 머지 후 확인 대기(사용자): chore/haiku-5-5 — 프로덕션 /compare의 AI 질문 답변과 처음 비교하는 조합의 추천도, 다음 daily·weekly 로그의 AI 단계(fill-tags-desc·합방 영상 판정·judge-new-games) 오류 여부
 - 개인정보처리방침 개정 시행(2027-01-04): 본문에 안내 내용을 옮기고 UpcomingChanges.tsx·privacyNotice.ts·푸터 표시 삭제. 우리 팟·하이라이트는 공지대로 구현해야 함(기록 가져오기 각자 동의, 플레이 시간 계산값은 계산 후 삭제·늦어도 10일, 나가기·[내 정보 삭제] 때 하이라이트 기록 바로 삭제, 이용 통계 1년 삭제)
