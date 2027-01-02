@@ -11,6 +11,7 @@ import { getCovers, getHeroFeatured, getHomeLists } from '../../lib/homeMain';
 import { getWinterData } from '../../lib/winterSaleData';
 import { toWinterHome } from '../../lib/winterSaleBuild';
 import { isWinterSaleActive } from '../../lib/winterSale';
+import { MISSION_ON } from '../../lib/mission';
 import heroLinesData from '../../../docs/design/hero-lines.json';
 
 // 메인 화면 서버 부분 — app/page.tsx(방문자)와 app/home-member/page.tsx(로그인 사용자, proxy.ts가 / 요청을 이쪽으로 다시 써 준다)가 같이 쓴다
@@ -41,10 +42,10 @@ export default async function HomePage({ member = false }: { member?: boolean })
   // 인원별 추천 — 순위 섹션에 나오는 게임(모든 탭 10위까지)과 겹치는 건 뺀다. 실패하면 줄만 빠짐
   const hotShown = [...new Set([...hot.tabs.flatMap((t) => t.items.map((i) => i.id)), ...(lists ? Object.values(lists).flat().map((r) => r.id) : [])])];
   // 겨울 세일 기획전(components/winter) — 기간 중에만 읽는다. 종료 시각은 lib/winterSale 한 곳. 읽지 못하면 평소 메인 그대로
-  const winterOn = isWinterSaleActive();
+  const winterOn = !MISSION_ON && isWinterSaleActive();
   const [peopleRecs, hero, homeExcluded, curators, streamerTheme, winterData] = await Promise.all([
     getPeopleRecs(hotShown).catch(() => null),
-    member ? null : getHeroFeatured(hotAllIds).catch(() => null),
+    member || MISSION_ON ? null : getHeroFeatured(hotAllIds).catch(() => null),
     member ? getHomeExcludedIds().catch(() => [] as string[]) : ([] as string[]), // 개인 추천에서 뺄 게임 — 로그인 전용
     getHomeCurators().catch(() => null),
     // 스트리머 협동은 조건에 맞는 게임 전부 (가로 스크롤 줄)
@@ -71,7 +72,7 @@ export default async function HomePage({ member = false }: { member?: boolean })
         hero={hero}
         winter={winter}
         winterOn={winterOn && !!winter}
-        heroLines={member ? heroLinesData.lines : []}
+        heroLines={member && !MISSION_ON ? heroLinesData.lines : []}
       />
     </main>
   );

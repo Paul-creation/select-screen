@@ -11,6 +11,8 @@ import WinterWindow from '../../winter/WinterWindow';
 import { SearchCap } from '../../winter/WinterCaps';
 import WinterMemberLine from '../../winter/WinterMemberLine';
 import { useWinterActive } from '../../winter/useWinterActive';
+import MissionHero from './MissionHero';
+import { MISSION_ON } from '../../../lib/mission';
 
 // 메인 상단
 // 방문자: 높이 640px 히어로 — 이번 주 대표 게임의 Steam 라이브러리 히어로 이미지 1장(와이드) 위에 좌우·위아래 그라데이션 마스크 → 제목 + 한 줄 설명 → 3칸 검색창. 오른쪽 가장자리에 세로 글씨 "게임 이름 (출시연도)"(누르면 그 게임 상세)
@@ -24,6 +26,19 @@ export default function MainHero({ games, hero = null, heroLines = [], member = 
   const winterActive = useWinterActive(winterOn);
   const sale = !member && winterActive && !!winter; // 방문자 히어로를 세일 모양으로
   const trailers = sale && winter!.slides.length > 0;
+  // 검색창은 미션 히어로와 평소 히어로가 같이 쓴다
+  const search = member
+    ? <div data-tour="welcome-member"><AiPickBar games={games} /></div>
+    : <AiPickBar games={games} />;
+  // 미션 기간: 방문자·로그인 모두 미션 히어로 (로그인용 멘트 자리를 대신한다)
+  if (MISSION_ON) return (
+    <div className="mn-hero msh">
+      <div className="home-only"><MissionHero /></div>
+      <div className="mn-wrap mn-hero-inner">
+        <div className="ab-hero" data-tour="cmdbar">{search}</div>
+      </div>
+    </div>
+  );
   return (
     <div className={member ? 'mn-top' : sale ? 'mn-hero wt-hero' : 'mn-hero'}>
       {!member && !sale && hero && (
@@ -59,9 +74,7 @@ export default function MainHero({ games, hero = null, heroLines = [], member = 
         {/* 3칸 검색창 — 찾기를 누르면 /find로 간다. 검색창 끝의 [✦ 알아서 골라줘]는 질문(조건이 비었을 때) → 로딩 → 결과 3개를 검색창 바로 아래에 펼친다 (components/home/ai/AiPickBar, select-screen-mockups AiPick) */}
         <div className={`ab-hero${sale ? ' wt-search' : ''}`} data-tour="cmdbar">
           {sale && <SearchCap />}
-          {member
-            ? <div data-tour="welcome-member"><AiPickBar games={games} /></div>
-            : <AiPickBar games={games} />}
+          {search}
         </div>
       </div>
     </div>

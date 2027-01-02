@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import FindPage from '../components/find/FindPage';
 import { isWinterSaleActive } from '../lib/winterSale';
+import { MISSION_ON } from '../lib/mission';
 import '../brand-tokens.css';
 import '../mono-page.css';
 import '../mono-lists.css';
@@ -16,7 +17,7 @@ export default function Find() {
   return (
     <main className="page mn mn-inner">
       <Suspense fallback={null}>
-        <FindPage winterOn={isWinterSaleActive()} />
+        <FindPage winterOn={!MISSION_ON && isWinterSaleActive()} />
       </Suspense>
     </main>
   );

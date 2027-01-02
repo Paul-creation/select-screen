@@ -24,6 +24,8 @@
 | PageCommunity.dc.html | `/community` |
 | PageFeedback.dc.html | `/feedback` |
 | PageCurator.dc.html | `/c/[handle]` |
+| MissionPc.dc.html | `/mission` (미션 기간의 `/`, `/home-member` 히어로 포함, 768px 이상) |
+| mobile/MissionMo.dc.html | `/mission`, 메인 히어로 (767px 이하) |
 
 ## 시안 이후 확정된 변경 (시안보다 우선)
 - 헤더: sticky 없음. 메인·게임 상세는 히어로 위 투명 오버레이(absolute), 다른 페이지는 배경 없음.
