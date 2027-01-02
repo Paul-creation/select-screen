@@ -209,3 +209,10 @@ test('캐시 키: 추천 id가 다르면 다른 키, 없으면 none', () => {
   assert.equal(pickCacheKey(i, null, SID.toUpperCase()), withStaff);
   assert.notEqual(pickCacheKey(i, null, GID), withStaff);
 });
+
+test('비슷한 소재는 하나만 — "반드시 고를 id"가 먼저 (2개·3개 모두)', () => {
+  for (const count of [2, 3]) {
+    const line = systemPrompt(count).split('\n').find((l) => l.includes('주인공·소재·하는 일'));
+    assert.ok(line?.includes('하나만 골라') && line.includes('"반드시 고를 id"가 있으면 그게 먼저'));
+  }
+});

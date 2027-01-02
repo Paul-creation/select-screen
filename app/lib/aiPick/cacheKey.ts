@@ -2,7 +2,7 @@
 import { createHash } from 'crypto';
 
 export const CACHE_HOURS = 6;
-const VERSION = 'v3'; // 프롬프트·점수 규칙을 바꾸면 올려서 옛 캐시를 건너뛴다
+const VERSION = 'v4'; // 프롬프트·점수 규칙을 바꾸면 올려서 옛 캐시를 건너뛴다
 
 type KeyInput = { n: number | null; how: string | null; g: string[]; mood: string | null; excludeIds: string[] };
 
