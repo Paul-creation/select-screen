@@ -8,6 +8,7 @@ import { isFriendslop, FS_LABEL, FS_TIP } from '../../lib/friendslop';
 import { playTime, hoursText } from '../../lib/playTime';
 import { isComingSoon, hasDemo, comingSoonLabel, hasReleaseDate, demoStoreUrl, releaseTile } from '../../lib/release';
 import { formatDate } from '../../lib/date';
+import { storeLink } from '../../lib/storeLink';
 import { lowestGauge } from '../../lib/saleEnds';
 import SaleEnds from '../../components/SaleEnds';
 import LowestPriceBadge from '../../components/LowestPriceBadge';
@@ -267,9 +268,7 @@ export default async function GameDetail({ params }: { params: Promise<{ id: str
   const priceHistory = (game.price_history || []).filter((p: any) => p.price >= 100);
   // 무료·가격 유형 게임(월 구독·판매처에서 확인)은 역대 최저·할인 그래프를 숨김 (기록은 DB에 그대로)
   const showPriceRecord = !comingSoon && !game.is_free && !game.price_type;
-  const STORE_LABEL: Record<string, string> = { epic: '에픽 게임즈', battlenet: 'Battle.net', riot: '라이엇' };
-  const buyUrl = game.steam_appid ? `https://store.steampowered.com/app/${game.steam_appid}` : game.store_url;
-  const buyLabel = game.steam_appid ? 'Steam' : STORE_LABEL[game.source] ?? '공식 사이트';
+  const { url: buyUrl, label: buyLabel, isSteam } = storeLink(game);
   const subGenres = Array.from(
     new Set(translateGenres([...(game.genres || []), ...(game.themes || [])]))
   ).slice(0, 10);
@@ -398,7 +397,7 @@ export default async function GameDetail({ params }: { params: Promise<{ id: str
           <span className="gd-price-sub">아직 출시 전이라 가격·할인 정보가 없어요</span>
           {demo ? (
             <a href={demoStoreUrl(game.demo_appid)} target="_blank" rel="noopener noreferrer" className="gd-buy">스팀에서 데모 받기 ↗</a>
-          ) : game.steam_appid ? (
+          ) : isSteam && buyUrl ? (
             <a href={buyUrl} target="_blank" rel="noopener noreferrer" className="gd-buy">스팀에서 찜하기 ↗</a>
           ) : null}
           <AddToCompare gameId={game.id} name={gameName(game)} thumb={game.cover_image_url || game.card_image_url} />
@@ -613,7 +612,7 @@ export default async function GameDetail({ params }: { params: Promise<{ id: str
         {comingSoon
           ? (demo
             ? <a href={demoStoreUrl(game.demo_appid)} target="_blank" rel="noopener noreferrer" className="dx-buybar-buy">스팀에서 데모 받기 ↗</a>
-            : game.steam_appid ? <a href={buyUrl} target="_blank" rel="noopener noreferrer" className="dx-buybar-buy">스팀에서 찜하기 ↗</a> : null)
+            : isSteam && buyUrl ? <a href={buyUrl} target="_blank" rel="noopener noreferrer" className="dx-buybar-buy">스팀에서 찜하기 ↗</a> : null)
           : buyUrl && <a href={buyUrl} target="_blank" rel="noopener noreferrer" className="dx-buybar-buy">{buyLabel}에서 {game.is_free ? '플레이하기' : '구매'} ↗</a>}
       </div>
 
