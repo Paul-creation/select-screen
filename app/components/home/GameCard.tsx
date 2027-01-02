@@ -20,9 +20,7 @@ import StreamerLine from './StreamerLine';
 import type { StreamerRef } from '../../lib/streamerTheme';
 import { gameName } from '../../lib/gameName';
 import { isComingSoon, hasDemo, comingSoonLabel } from '../../lib/release';
-
-// 스팀 외 스토어 이름 (games.source)
-const STORE_NAME: Record<string, string> = { epic: 'Epic', battlenet: 'Battle.net', riot: 'Riot', ea: 'EA app', ubisoft: 'Ubisoft Connect', gog: 'GOG' };
+import { storeLink } from '../../lib/storeLink';
 
 // games.trend_badge 저장값 → 이미지 위 배지 글자 (app/lib/trending.ts BADGE_KEY와 같은 짝)
 const TREND_LABEL: Record<string, string> = { new: '신작', rising_old: '다시 뜨는 중', rising_recent: '요즘 뜨는 중' };
@@ -53,7 +51,9 @@ export default function GameCard({ game, badge, tree = null, isTop10 = false, on
   const hasGoty = Array.isArray(game.goty_awards) && game.goty_awards.length > 0;
   const comingSoon = isComingSoon(game);
   const demo = hasDemo(game);
-  const store = game.steam_appid ? null : STORE_NAME[game.source] ?? '기타 스토어';
+  // 스팀 외 스토어 게임은 스토어 이름을 작게
+  const { badge: storeBadge, isSteam } = storeLink(game);
+  const store = isSteam ? null : storeBadge;
   const pct: number | null = game.review_percent || null;
   const summary: string | null = game.review_summary ?? null;
   const trendLabel = TREND_LABEL[game.trend_badge as string];

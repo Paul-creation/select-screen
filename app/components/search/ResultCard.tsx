@@ -12,9 +12,7 @@ import OwnedChip from '../owned/OwnedChip';
 import { barrierLabel } from '../../lib/cardInfo';
 import { gameName } from '../../lib/gameName';
 import { isComingSoon, hasDemo, comingSoonLabel } from '../../lib/release';
-
-// 스팀 외 스토어 이름 (games.source)
-const STORE_NAME: Record<string, string> = { epic: 'Epic', battlenet: 'Battle.net', riot: 'Riot', ea: 'EA app', ubisoft: 'Ubisoft Connect', gog: 'GOG' };
+import { storeLink } from '../../lib/storeLink';
 
 // 검색 결과 카드 한 장 — 카드 보기는 메인과 같은 통일 카드(home/GameCard)로 그린다. 여기서 직접 그리는 건 행 보기와 compact뿐
 // compare를 넘기면 가격 줄 오른쪽에 "+ 비교" 버튼이 붙는다 (검색 결과만)
@@ -37,7 +35,8 @@ export default function ResultCard({ game, tree, isTop10 = false, eager = false,
   const comingSoon = isComingSoon(game);
   const demo = hasDemo(game);
   // 스팀 외 스토어 게임은 스토어 이름을 작게
-  const store = game.steam_appid ? null : STORE_NAME[game.source] ?? '기타 스토어';
+  const { badge: storeBadge, isSteam } = storeLink(game);
+  const store = isSteam ? null : storeBadge;
   if (view === 'row') {
     const barrier = barrierLabel(game);
     return (

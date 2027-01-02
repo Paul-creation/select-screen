@@ -1,6 +1,7 @@
 // 큐레이터 매거진형 화면(layout='magazine')의 순수 계산 — 섹션 나누기, 커버 스토리, 출시 캘린더 (화면·테스트 공용)
 // 다른 파일은 타입만 가져온다(import type) — curatorMagazine.test.mjs가 .ts를 바로 불러온다
 import type { PostRow } from './curatorView';
+import { storeLink } from './storeLink.ts';
 
 export type MSection = 'new' | 'sale' | 'record';
 export const SECTION_LABEL: Record<MSection, string> = { new: '신작 발표', sale: '할인·무료', record: '기록·소식' };
@@ -98,7 +99,7 @@ export function buildCalendar(items: MItem[], collections: MCollection[], games:
     const text: string = g.release_date_text ?? '';
     const m = FULL_DATE.exec(text);
     const href = `/games/${id}`;
-    if (m) addDated(id, { date: `${m[1]}-${pad(m[2])}-${pad(m[3])}`, name: gameTitle(g), href, external: false, steam: !!g.steam_appid });
+    if (m) addDated(id, { date: `${m[1]}-${pad(m[2])}-${pad(m[3])}`, name: gameTitle(g), href, external: false, steam: storeLink(g).isSteam });
     else if (/\d/.test(text)) addLabel(id, normalizeLabel(text), { name: gameTitle(g), href, external: false });
   };
   for (const it of items) {
@@ -108,7 +109,7 @@ export function buildCalendar(items: MItem[], collections: MCollection[], games:
     const name = g ? (g.release_status === 'coming_soon' ? gameTitle(g) : it.title) : it.title;
     const href = gid ? `/games/${gid}` : it.url;
     const key = gid ?? it.url;
-    if (it.releaseDate) { seen.add(key); addDated(key, { date: it.releaseDate, name, href, external: !gid, steam: !!g?.steam_appid }); }
+    if (it.releaseDate) { seen.add(key); addDated(key, { date: it.releaseDate, name, href, external: !gid, steam: !!g && storeLink(g).isSteam }); }
     else if (it.releaseLabel) { seen.add(key); addLabel(key, normalizeLabel(it.releaseLabel), { name, href, external: !gid }); }
     else if (gid && !seen.has(gid)) { seen.add(gid); fromGame(gid); }
   }

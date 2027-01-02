@@ -3,9 +3,9 @@ import { guardedClaudeFetch, AiLimitError } from '../../lib/aiGuard';
 import { supabase } from '../../lib/supabase';
 import { selectGames } from '../../lib/visibleGames';
 import { isSoloPlayable } from '../../lib/soloMode';
+import { storeLink } from '../../lib/storeLink';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const STORE: Record<string, string> = { steam: 'Steam', epic: '에픽', battlenet: 'Battle.net', riot: '라이엇' };
 
 // 브라우저가 보낸 글 대신, 게임 ID로 DB에서 직접 정확한 정보를 만든다
 async function buildGameInfo(ids: string[]) {
@@ -17,7 +17,7 @@ async function buildGameInfo(ids: string[]) {
     .filter(Boolean)
     .map((g: any) => [
       `[${g.name}]`,
-      `스토어: ${g.steam_appid ? 'Steam' : STORE[g.source] || 'PC'}${g.is_free ? ' (무료)' : ''}`,
+      `스토어: ${storeLink(g).label}${g.is_free ? ' (무료)' : ''}`,
       `인원: ${g.min_players ?? '?'}-${g.max_players ?? '?'}인${g.recommended_players ? ` (추천 ${g.recommended_players})` : ''}`,
       `혼자 플레이: ${isSoloPlayable(g) === true ? '가능' : isSoloPlayable(g) === false ? '사실상 친구 필요' : '정보 없음'}`,
       `난이도: ${g.difficulty || '정보 없음'} / 한국어: ${g.korean_support || '정보 없음'}`,

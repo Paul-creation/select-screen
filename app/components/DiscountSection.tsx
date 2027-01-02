@@ -6,6 +6,7 @@ import LowestPriceBadge from './LowestPriceBadge';
 import { playersText } from '../lib/players';
 import GameImage from './GameImage';
 import { gameName } from '../lib/gameName';
+import { storeLink } from '../lib/storeLink';
 
 export default function DiscountSection({ games }: { games: any[] }) {
   const discounted = games
@@ -28,7 +29,7 @@ export default function DiscountSection({ games }: { games: any[] }) {
             <GameLink href={`/games/${game.id}`} key={game.id} className="card">
                             <div className="card-image-wrap">
                 <GameImage src={game.card_image_url || game.cover_image_url} alt={gameName(game)} />
-                <span className="platform-badge">{game.steam_appid ? 'Steam' : (({ epic: 'Epic', battlenet: 'Battle.net', riot: 'Riot' } as Record<string, string>)[game.source] ?? 'PC') /* STORE_BADGE */}</span>
+                <span className="platform-badge">{storeLink(game).badge}</span>
                 <LowestPriceBadge timing={getLowestTiming(game, price)} overlay />
               </div>
               <div className="card-body">
