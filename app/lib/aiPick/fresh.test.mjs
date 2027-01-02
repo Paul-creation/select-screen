@@ -5,7 +5,7 @@ import { freshWindow, choosePicks, apiFailReason } from './validate.ts';
 import { isFreshRelease } from '../pot/potPick.ts';
 
 const TODAY = '2027-01-02';
-const game = (extra = {}) => ({ release_date: '2026-06-01', review_total: 1000, review_percent: 95, entry_barrier: '낮음', ...extra });
+const game = (extra = {}) => ({ min_players: 1, max_players: 4, has_online_coop: true, release_date: '2026-06-01', review_total: 1000, review_percent: 95, entry_barrier: '낮음', ...extra });
 
 test('신작 기준: 12개월·리뷰 500~5,000·긍정 90%(5명 이상 85%)·진입장벽 높음 제외', () => {
   assert.equal(isFreshRelease(game(), 4, TODAY), true);
@@ -15,7 +15,28 @@ test('신작 기준: 12개월·리뷰 500~5,000·긍정 90%(5명 이상 85%)·�
   }
   assert.equal(isFreshRelease(game({ release_date: '2026-01-02', review_total: 500 }), 4, TODAY), true);
   assert.equal(isFreshRelease(game({ review_percent: 86 }), 4, TODAY), false);
-  assert.equal(isFreshRelease(game({ review_percent: 86 }), 5, TODAY), true);
+  assert.equal(isFreshRelease(game({ review_percent: 86, max_players: 8 }), 5, TODAY), true);
+});
+
+test('2명 이상: 같이 할 수 있는 신작만', () => {
+  const no = (extra, n = 4) => assert.equal(isFreshRelease(game(extra), n, TODAY), false, JSON.stringify(extra));
+  no({ max_players: null }); // 최대 인원 모름
+  no({ has_online_coop: false, has_local_coop: true }); // 로컬 전용
+  no({ max_players: 3 }); // 고른 인원이 최대 초과
+  no({ min_players: 5, max_players: 8 }); // 최소 미달
+  no({ max_players: 9 }); // MAX_CAP(4명은 8) 초과
+  no({ max_players: 5 }, 2); // MAX_CAP(2명은 4) 초과
+  no({ max_players: 17 }, 5);
+  assert.equal(isFreshRelease(game({ max_players: 16 }), 5, TODAY), true);
+  assert.equal(isFreshRelease(game({ has_online_coop: false, has_pvp: true }), 4, TODAY), true);
+  assert.equal(isFreshRelease(game({ max_players: 32, party_max: 4 }), 4, TODAY), true); // party_max가 우선
+});
+
+test('1명이거나 인원을 안 고르면 그대로 통과', () => {
+  for (const extra of [{ max_players: null }, { has_online_coop: false }, { max_players: 64 }]) {
+    assert.equal(isFreshRelease(game(extra), 1, TODAY), true);
+    assert.equal(isFreshRelease(game(extra), null, TODAY), true);
+  }
 });
 
 const ranked = Array.from({ length: 80 }, (_, i) => `g${i}`);

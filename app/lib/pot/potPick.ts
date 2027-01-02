@@ -82,7 +82,7 @@ const hash = (text: string) => {
 };
 
 // 친구끼리 같이 할 수 있는 최대 인원: 팀·파티 인원(party_max)이 있으면 그것, 없으면 최대 인원
-const friendsMax = (g: PotGame) => g.party_max ?? g.max_players ?? null;
+const friendsMax = (g: Pick<PotGame, 'max_players' | 'party_max'>) => g.party_max ?? g.max_players ?? null;
 
 const weightOf = (g: PotGame, n: number) => {
   const max = friendsMax(g);
@@ -96,18 +96,25 @@ const shuffle = <T extends PotGame>(games: T[], seed: string, n: number) =>
     .sort((a, b) => a.key - b.key || (a.g.id < b.g.id ? -1 : 1))
     .map((x) => x.g);
 
-// 오늘 모인 n명이 바로 같이 할 수 있는 게임인지 (보유·반응은 potPick에서 거른다)
-function playable(g: PotGame, n: number) {
-  if (g.hidden || g.home_excluded || g.merged_into || g.release_status !== 'released') return false;
-  if (g.entry_barrier === BLOCKED_BARRIER) return false;
-  if (g.steam_appid != null && EXCLUDED_APPIDS.includes(Number(g.steam_appid))) return false;
+type PlayersGame = Pick<PotGame, 'min_players' | 'max_players' | 'party_max' | 'has_online_coop' | 'has_pvp'>;
+
+// n명이 같이 할 수 있는지 — 2명 이상은 온라인 협동이나 대전 + MAX_CAP 이하. 최대 인원을 모르면 통과하지 않는다
+export function playsTogether(g: PlayersGame, n: number): boolean {
   if (n >= 2 && g.has_online_coop !== true && g.has_pvp !== true) return false;
   const max = friendsMax(g);
   if (!max || n < (g.min_players || 1) || n > max) return false;
   return n < 2 || max <= MAX_CAP[Math.min(n, 5)];
 }
 
-type FreshGame = {
+// 오늘 모인 n명이 바로 같이 할 수 있는 게임인지 (보유·반응은 potPick에서 거른다)
+function playable(g: PotGame, n: number) {
+  if (g.hidden || g.home_excluded || g.merged_into || g.release_status !== 'released') return false;
+  if (g.entry_barrier === BLOCKED_BARRIER) return false;
+  if (g.steam_appid != null && EXCLUDED_APPIDS.includes(Number(g.steam_appid))) return false;
+  return playsTogether(g, n);
+}
+
+type FreshGame = PlayersGame & {
   release_date?: string | null;
   review_total?: number | null;
   review_positive_percent?: number | null;
@@ -117,9 +124,11 @@ type FreshGame = {
 };
 
 // 안 유명한 신작 — "알아서 골라줘"도 같은 기준을 쓴다. 인원을 모르면(null) BIG_PARTY 미만의 기준
+// 2명 이상이면 같이 할 수 있는 게임(playsTogether)만
 export function isFreshRelease(g: FreshGame, n: number | null, today: string): boolean {
   if (g.entry_barrier === BLOCKED_BARRIER) return false;
   if (g.steam_appid != null && EXCLUDED_APPIDS.includes(Number(g.steam_appid))) return false;
+  if (n != null && n >= 2 && !playsTogether(g, n)) return false;
   const total = g.review_total ?? 0;
   const date = g.release_date?.slice(0, 10);
   if (total < NEW_MIN_REVIEWS || total > NEW_MAX_REVIEWS) return false;
